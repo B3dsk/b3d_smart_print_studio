@@ -1,0 +1,13 @@
+{
+  "app.title": "B3D SMARTPRINT STUDIO",
+  "app.subtitle": "Native Windows-Anwendung • C# / .NET 8",
+  "app.warning": "ALPHA • Nicht für Produktionsdruck zertifiziert",
+  "tab.gcode": "G-code Studio",
+  "tab.model": "Model Studio • STL",
+  "tab.pilot": "B3D Pilot • AI",
+  "button.open.gcode": "G-Code öffnen",
+  "button.open.stl": "STL öffnen",
+  "button.simulate": "Simulieren und vergleichen",
+  "button.export": "Nach Simulation exportieren",
+  "status.lang": "Language: DE (technical labels may remain in Slovak)"
+}

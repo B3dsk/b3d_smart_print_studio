@@ -1,0 +1,1 @@
+Oprava SDK: nainstalovane 9.0.318 je podporovane konfiguraciou global.json 9.0.100 + latestFeature. TargetFramework zostava net8.0-windows.

@@ -1,0 +1,1 @@
+Päť predvolených WPF paliet je vo v0.7 definovaných v UI/MainWindow.xaml.cs v ApplyTheme. DynamicResource umožňuje prepínanie počas behu. V budúcom vydaní presunúť palety do ResourceDictionary súborov.
