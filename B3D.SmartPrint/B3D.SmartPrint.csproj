@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>B3D.SmartPrint</AssemblyName>
+    <RootNamespace>B3D.SmartPrint</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="Resources\Languages\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Resources\Profiles\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="External\Licenses\*.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

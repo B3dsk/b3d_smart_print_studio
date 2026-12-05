@@ -1,0 +1,39 @@
+# Visual Studio / .NET
+.vs/
+**/bin/
+**/obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Build and publish outputs
+publish-win-x64/
+artifacts/
+TestResults/
+
+# Runtime-generated files
+runtime/logs/*
+!runtime/logs/.gitkeep
+runtime/cache/*
+!runtime/cache/.gitkeep
+runtime/reports/*
+!runtime/reports/.gitkeep
+B3D.SmartPrint/runtime/logs/*
+!B3D.SmartPrint/runtime/logs/.gitkeep
+B3D.SmartPrint/runtime/cache/*
+!B3D.SmartPrint/runtime/cache/.gitkeep
+B3D.SmartPrint/runtime/reports/*
+!B3D.SmartPrint/runtime/reports/.gitkeep
+
+# OS / editors
+Thumbs.db
+.DS_Store
+*.tmp
+*.bak
+
+# Secrets / local settings
+.env
+.env.*
+secrets.json
+appsettings.Local.json
