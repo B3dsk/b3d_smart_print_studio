@@ -1,0 +1,62 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="B3D SmartPrint Studio • Development"
+        Width="1280" Height="800" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="#0B1422" Foreground="#EEF4FD"
+        FontFamily="Segoe UI">
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Margin" Value="4"/>
+      <Setter Property="Padding" Value="12,8"/>
+      <Setter Property="Background" Value="#2079D6"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style TargetType="GroupBox">
+      <Setter Property="Margin" Value="6"/>
+      <Setter Property="Padding" Value="10"/>
+      <Setter Property="Foreground" Value="#EEF4FD"/>
+      <Setter Property="BorderBrush" Value="#354E6A"/>
+    </Style>
+  </Window.Resources>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="#132439" Padding="18,12">
+      <StackPanel>
+        <TextBlock Text="B3D SMARTPRINT STUDIO" FontSize="24" FontWeight="Bold" Foreground="#72BEFF"/>
+        <TextBlock Text="Development bootstrap • Native B3D Engine • Profile Engine • Hybrid slicer architecture"
+                   Foreground="#AFBFD0"/>
+      </StackPanel>
+    </Border>
+    <StatusBar DockPanel.Dock="Bottom" Background="#132439">
+      <TextBlock Text="DEV build • production G-code from the native engine remains disabled"/>
+    </StatusBar>
+    <Grid Margin="18">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="2*"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <Border Grid.Column="0" Margin="6" Background="#07101C" BorderBrush="#354E6A"
+              BorderThickness="1" CornerRadius="14">
+        <Grid>
+          <TextBlock Text="3D WORKSPACE&#10;&#10;Full interactive Model Studio UI is being synchronized into the repository."
+                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                     TextAlignment="Center" Foreground="#9EB2CA" FontSize="17"/>
+        </Grid>
+      </Border>
+      <StackPanel Grid.Column="1">
+        <GroupBox Header="Repository status">
+          <StackPanel>
+            <TextBlock Text="Core modules currently present:" FontWeight="SemiBold"/>
+            <TextBlock Text="• STL geometry and mesh analysis&#10;• Layer slicing geometry&#10;• Native contour / wall / infill planning&#10;• Printer, filament and process profile engine&#10;• Orca CLI bridge&#10;• Supports / nesting analysis&#10;• G-code safety engine"
+                       TextWrapping="Wrap" Foreground="#C5D6E8"/>
+          </StackPanel>
+        </GroupBox>
+        <GroupBox Header="Safety">
+          <TextBlock Text="This development window is intentionally not a production slicer UI. Native manufacturing export stays blocked until toolpaths, firmware post-processing and validation are completed."
+                     TextWrapping="Wrap" Foreground="#FFC16E"/>
+        </GroupBox>
+      </StackPanel>
+    </Grid>
+  </DockPanel>
+</Window>
