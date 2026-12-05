@@ -1,68 +1,25 @@
 # B3D SmartPrint Studio
 
-**B3D SmartPrint Studio** is an experimental native Windows application for 3D-print preparation, model processing, printer/material profiles, G-code analysis and a gradually developed native B3D slicing engine.
+Vývojová Windows aplikácia pre prípravu 3D tlače, geometriu, profily, G-code a vlastný B3D slicer. Aktuálny stav je DEV, nie produkčne overený slicer.
 
-> Development status: **v1.6.1 DEV**. This is not yet a production-certified slicer. Native production G-code output remains intentionally restricted while geometry and toolpath validation are under development.
+## Spustenie bez kompilácie
 
-## Quick start on Windows
+Raz si ulož súbory z priečinka `tools/launcher` vedľa seba a spusti `Spustit_B3D.cmd`. Potrebný je Windows 10/11 x64, Windows PowerShell a jednorazovo [GitHub CLI](https://cli.github.com/). Pri prvom prístupe do súkromného repozitára sa prihlás účtom s oprávnením. Token nevkladaj do skriptu.
 
-The simplest development launch is:
+Spúšťač pri každom štarte zisťuje posledné publikované vydanie, stiahne hotový self-contained Windows balík iba ak chýba alebo nesedí SHA-256, overí archív a spustí EXE. Nepotrebuje Git, Visual Studio ani .NET SDK. Nepoužíva zdrojový checkout. Cache je v LocalAppData/B3D/SmartPrintLauncher. Samostatný offline režim: `Spustit_B3D.cmd -Offline`. Pri neúspešnej online kontrole sa stará verzia automaticky nespúšťa.
 
-```bat
-START_B3D.bat
-```
+Pred prvým použitím musí existovať úspešne publikované vydanie. Workflow **B3D - publikovanie Windows vydania** sa spúšťa ručne; najprv vykoná build a SelfTest, až potom vytvorí release. Vývojová vetva develop sa nepublikuje po každom commite. SHA-256 kontroluje integritu, nenahrádza digitálny podpis.
 
-The launcher tries, in order:
+## Vývoj
 
-1. `publish-win-x64/B3D.SmartPrint.exe`
-2. an existing Release build
-3. a local build using the installed .NET SDK
+- `develop`: pracovná vetva, nové UI, STL/3MF, profily, Pilot a natívny náhľad.
+- `main`: základná vetva; plná funkčnosť GUI zatiaľ nie je potvrdená.
+- `Build_Windows.bat`: zostavenie a testy; `Test_Windows.bat`: samostatné testy.
+- `Publish_Windows_EXE.bat`: lokálne publikovanie pre vývojára.
+- Zdrojový vývoj vyžaduje .NET SDK 9, aplikácia cieli na .NET 8 WPF.
 
-Launcher diagnostics are written to `runtime/logs/launcher.log`.
+## Moduly a obmedzenia
 
-## Build and test
+Geometry: STL, základný 3MF import a transformácie. STEP ešte nemá CAD kernel. NativeSlicer: vrstvy, steny a výplň jednoduchých konvexných obrysov; výrobný G-code je blokovaný. Profile Manager: import lokálnych profilov Orca/Bambu a základný Prusa INI. Orca CLI: samostatný externý backend. G-code Studio: čiastočná simulácia a postprocessing. Pilot: voliteľný AI poradca. Podpory a nesting sú zatiaľ analytické moduly.
 
-```bat
-Build_Windows.bat
-```
-
-This restores the full solution, builds the WPF application and self-test project, and runs the self-tests.
-
-Dedicated self-test:
-
-```bat
-Test_Windows.bat
-```
-
-Create a self-contained Windows x64 build:
-
-```bat
-Publish_Windows_EXE.bat
-```
-
-## Current architecture
-
-- **B3D.SmartPrint** — WPF desktop application
-- **Geometry** — STL import, transforms, mesh/slice analysis
-- **NativeSlicer** — experimental contour, layer-path and infill planning
-- **Profiles** — printer/material/process profile catalogue, validation and overrides
-- **Slicing** — optional OrcaSlicer CLI bridge while the native engine is developed
-- **GCode** — G-code analysis and safe post-processing tools
-- **Supports / Nesting / Machine** — early-stage analytical modules
-- **Pilot** — AI-assistant foundation
-- **B3D.SmartPrint.SelfTest** — regression/self-test executable
-
-## Supported development environment
-
-- Windows 10/11 x64
-- Visual Studio 2022 recommended
-- .NET 9 SDK currently selected by `global.json`
-- Application target: `net8.0-windows`
-
-## Important safety status
-
-This repository is under active development. Generated or modified machine code must be reviewed before use on real hardware. Experimental native slicing features are not yet considered production-ready.
-
-## Licensing / third-party software
-
-Third-party components and integrations must retain their original licenses. See `B3D.SmartPrint/External/Licenses/THIRD_PARTY_NOTICES.txt` and module documentation. OrcaSlicer integration is kept as an external CLI bridge rather than copied into the B3D source tree.
+Žiadne externé slicery ani ich profily nie sú pribalené. Pred výrobnou tlačou treba overiť výstup na konkrétnom stroji.
