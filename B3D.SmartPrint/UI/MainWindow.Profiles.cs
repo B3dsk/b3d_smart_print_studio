@@ -42,7 +42,7 @@ public partial class MainWindow
     }
     void ImportOrcaProfiles(object sender,RoutedEventArgs e)
     {
-        var dialog=new OpenFolderDialog {Title="Vyber priečinok resources\profiles z OrcaSlicer alebo Bambu Studio"};
+        var dialog=new OpenFolderDialog {Title="Vyber priečinok resources\\profiles z OrcaSlicer alebo Bambu Studio"};
         if(dialog.ShowDialog()!=true)return;
         try {profileCatalog.ImportOrcaDirectory(dialog.FolderName);RefreshMachineProfiles();UpdateProfileCounters();}
         catch(Exception ex){MessageBox.Show(ex.Message,"Import profilov",MessageBoxButton.OK,MessageBoxImage.Warning);}
