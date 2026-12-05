@@ -4,7 +4,7 @@ Vývojová Windows aplikácia pre prípravu 3D tlače, geometriu, profily, G-cod
 
 ## Spustenie bez kompilácie
 
-Raz si ulož súbory z priečinka `tools/launcher` vedľa seba a spusti `Spustit_B3D.cmd`. Potrebný je Windows 10/11 x64, Windows PowerShell a jednorazovo [GitHub CLI](https://cli.github.com/). Pri prvom prístupe do súkromného repozitára sa prihlás účtom s oprávnením. Token nevkladaj do skriptu.
+Raz si ulož súbory z priečinka `tools/launcher` vedľa seba a spusti `Spustit_B3D.cmd`. Potrebný je Windows 10/11 x64, Windows PowerShell ; oficiálny prenosný GitHub CLI si spúšťač automaticky pripraví a overí pomocou pevne určeného SHA-256. Ručná inštalácia nie je potrebná. Pri prvom prístupe do súkromného repozitára sa prihlás účtom s oprávnením. Token nevkladaj do skriptu.
 
 Spúšťač pri každom štarte zisťuje posledné publikované vydanie, stiahne hotový self-contained Windows balík iba ak chýba alebo nesedí SHA-256, overí archív a spustí EXE. Nepotrebuje Git, Visual Studio ani .NET SDK. Nepoužíva zdrojový checkout. Cache je v LocalAppData/B3D/SmartPrintLauncher. Samostatný offline režim: `Spustit_B3D.cmd -Offline`. Pri neúspešnej online kontrole sa stará verzia automaticky nespúšťa.
 
