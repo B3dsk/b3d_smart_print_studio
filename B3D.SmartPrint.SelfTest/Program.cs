@@ -5,11 +5,7 @@ using B3D.SmartPrint.Core;
 
 var success = 0;
 void Check(bool condition, string label) { if (!condition) throw new Exception("FAIL: " + label); Console.WriteLine("PASS " + label); success++; }
-var original = "G90
-M82
-G1 X1 Y1 E0.1 F1200
-M140 S0
-M84";
+var original = "G90\nM82\nG1 X1 Y1 E0.1 F1200\nM140 S0\nM84";
 var changed = GCodeEngine.InsertCooling(original, new (double,int)[]{ (100,120),(90,120),(80,120) },110);
 Check(changed.Contains("M140 S100"), "vlozenie prvej etapy");
 Check(changed.IndexOf("M140 S100") < changed.LastIndexOf("M140 S0"), "pred vypnutim");
@@ -25,15 +21,7 @@ var dir=Path.Combine(Path.GetTempPath(),"b3d_native_test_"+Guid.NewGuid().ToStri
 try {
   var stl=Path.Combine(dir,"sample.stl");StlEngine.SaveBinary(model,stl);Check(StlEngine.Load(stl).Count == 1,"binary STL roundtrip");
   try { StlEngine.SaveBinary(model,stl);throw new Exception("overwrite allowed"); } catch(IOException){Check(true,"ochrana pred prepisom STL");}
-  File.WriteAllText(Path.Combine(dir,"ascii.stl"),"solid x
-facet normal 0 0 1
-outer loop
-vertex 0 0 0
-vertex 1 0 0
-vertex 0 1 0
-endloop
-endfacet
-endsolid x");
+  File.WriteAllText(Path.Combine(dir,"ascii.stl"),"solid x\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid x");
   Check(StlEngine.Load(Path.Combine(dir,"ascii.stl")).Count == 1,"ASCII STL import");
 } finally {Directory.Delete(dir,true);}
 
@@ -161,21 +149,15 @@ try
     Check(B3D.SmartPrint.Modules.Profiles.B3DMaterialLibrary.Identify("Generic PA12-CF")?.MayBeAbrasive==true,
         "Materials: composite abrasive warning classification");
     var saved=B3D.SmartPrint.Modules.Profiles.B3DProfileOverrides.Save(m,new Dictionary<string,string>{{"max_bed_temperature","90"}},profileRoot);
-    Check(File.Exists(saved) && File.ReadAllText(m.SourcePath).Contains(""110""),"Profiles: local override preserves source");
+    Check(File.Exists(saved) && File.ReadAllText(m.SourcePath).Contains("\"110\""),"Profiles: local override preserves source");
     Check(B3D.SmartPrint.Modules.Profiles.B3DProfileOverrides.Read(saved).ManufacturerVerified==false,
         "Profiles: user modifications never marked manufacturer-verified");
     var ini=Path.Combine(profileRoot,"PrusaDemo.ini");
-    File.WriteAllText(ini,"[printer:Demo MK]
-nozzle_diameter = 0.4
-[filament:Generic PLA]
-nozzle_temperature = 215
-[print:Normal]
-layer_height = 0.2
-");
+    File.WriteAllText(ini,"[printer:Demo MK]\nnozzle_diameter = 0.4\n[filament:Generic PLA]\nnozzle_temperature = 215\n[print:Normal]\nlayer_height = 0.2\n");
     var n=B3D.SmartPrint.Modules.Profiles.B3DPrusaIniImporter.Import(ini,catalog);
     Check(n==3,"Profiles: Prusa vendor INI import");
     for(int i=0;i<120;i++)
-        WriteProfile($"Extra/machine/Test_{i}.json", "{"type":"machine","name":"Synthetic "+i+"","nozzle_diameter":["0.4"]}");
+        WriteProfile($"Extra/machine/Test_{i}.json", "{\"type\":\"machine\",\"name\":\"Synthetic "+i+"\",\"nozzle_diameter\":[\"0.4\"]}");
     catalog.ImportOrcaDirectory(profileRoot);
     Check(catalog.Count(B3D.SmartPrint.Modules.Profiles.ProfileKind.Machine)>=123,"Profiles: large scalable model index");
     Check(catalog.Issues.Count==0,"Profiles: synthetic input parsed without warnings");
