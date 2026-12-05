@@ -82,13 +82,15 @@
         </StackPanel>
        </GroupBox>
        <GroupBox Header="Geometry tools">
-        <WrapPanel>
-         <Button Content="Mirror X" Click="MirrorX"/><Button Content="Mirror Y" Click="MirrorY"/><Button Content="Mirror Z" Click="MirrorZ"/>
-        </WrapPanel>
-        <Button Content="Split bodies" Click="SplitBodies"/>
-        <Button Content="Mesh analysis" Click="AnalyzeMesh"/>
-        <Button Content="Layer sections" Click="PreviewSlices"/>
-        <Button Content="Export STL" Click="ExportStl"/>
+        <StackPanel>
+         <WrapPanel>
+          <Button Content="Mirror X" Click="MirrorX"/><Button Content="Mirror Y" Click="MirrorY"/><Button Content="Mirror Z" Click="MirrorZ"/>
+         </WrapPanel>
+         <Button Content="Split bodies" Click="SplitBodies"/>
+         <Button Content="Mesh analysis" Click="AnalyzeMesh"/>
+         <Button Content="Layer sections" Click="PreviewSlices"/>
+         <Button Content="Export STL" Click="ExportStl"/>
+        </StackPanel>
        </GroupBox>
       </StackPanel>
      </ScrollViewer>
