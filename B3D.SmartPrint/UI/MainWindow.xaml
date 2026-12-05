@@ -1,62 +1,247 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="B3D SmartPrint Studio • Development"
-        Width="1280" Height="800" MinWidth="900" MinHeight="600"
-        WindowStartupLocation="CenterScreen"
-        Background="#0B1422" Foreground="#EEF4FD"
-        FontFamily="Segoe UI">
-  <Window.Resources>
-    <Style TargetType="Button">
-      <Setter Property="Margin" Value="4"/>
-      <Setter Property="Padding" Value="12,8"/>
-      <Setter Property="Background" Value="#2079D6"/>
-      <Setter Property="Foreground" Value="White"/>
-      <Setter Property="BorderThickness" Value="0"/>
-    </Style>
-    <Style TargetType="GroupBox">
-      <Setter Property="Margin" Value="6"/>
-      <Setter Property="Padding" Value="10"/>
-      <Setter Property="Foreground" Value="#EEF4FD"/>
-      <Setter Property="BorderBrush" Value="#354E6A"/>
-    </Style>
-  </Window.Resources>
-  <DockPanel>
-    <Border DockPanel.Dock="Top" Background="#132439" Padding="18,12">
-      <StackPanel>
-        <TextBlock Text="B3D SMARTPRINT STUDIO" FontSize="24" FontWeight="Bold" Foreground="#72BEFF"/>
-        <TextBlock Text="Development bootstrap • Native B3D Engine • Profile Engine • Hybrid slicer architecture"
-                   Foreground="#AFBFD0"/>
-      </StackPanel>
+<Window x:Class="B3D.SmartPrint.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="B3D SmartPrint Studio • Development"
+ Width="1480" Height="900" MinWidth="1100" MinHeight="720"
+ Background="{DynamicResource WindowBg}" Foreground="{DynamicResource TextFg}"
+ WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13">
+ <Window.Resources>
+  <SolidColorBrush x:Key="WindowBg" Color="#0B1422"/>
+  <SolidColorBrush x:Key="PanelBg" Color="#132439"/>
+  <SolidColorBrush x:Key="InputBg" Color="#18293B"/>
+  <SolidColorBrush x:Key="TextFg" Color="#EEF4FD"/>
+  <SolidColorBrush x:Key="MutedFg" Color="#AFC2D6"/>
+  <SolidColorBrush x:Key="AccentBrush" Color="#2079D6"/>
+  <SolidColorBrush x:Key="OutlineBrush" Color="#354E6A"/>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="{DynamicResource AccentBrush}"/><Setter Property="Foreground" Value="White"/>
+   <Setter Property="Padding" Value="12,9"/><Setter Property="Margin" Value="3"/><Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border x:Name="Chrome" Background="{TemplateBinding Background}" CornerRadius="9" Padding="{TemplateBinding Padding}">
+     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
     </Border>
-    <StatusBar DockPanel.Dock="Bottom" Background="#132439">
-      <TextBlock Text="DEV build • production G-code from the native engine remains disabled"/>
-    </StatusBar>
-    <Grid Margin="18">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="2*"/>
-        <ColumnDefinition Width="*"/>
-      </Grid.ColumnDefinitions>
-      <Border Grid.Column="0" Margin="6" Background="#07101C" BorderBrush="#354E6A"
-              BorderThickness="1" CornerRadius="14">
-        <Grid>
-          <TextBlock Text="3D WORKSPACE&#10;&#10;Full interactive Model Studio UI is being synchronized into the repository."
-                     HorizontalAlignment="Center" VerticalAlignment="Center"
-                     TextAlignment="Center" Foreground="#9EB2CA" FontSize="17"/>
-        </Grid>
-      </Border>
-      <StackPanel Grid.Column="1">
-        <GroupBox Header="Repository status">
-          <StackPanel>
-            <TextBlock Text="Core modules currently present:" FontWeight="SemiBold"/>
-            <TextBlock Text="• STL geometry and mesh analysis&#10;• Layer slicing geometry&#10;• Native contour / wall / infill planning&#10;• Printer, filament and process profile engine&#10;• Orca CLI bridge&#10;• Supports / nesting analysis&#10;• G-code safety engine"
-                       TextWrapping="Wrap" Foreground="#C5D6E8"/>
-          </StackPanel>
-        </GroupBox>
-        <GroupBox Header="Safety">
-          <TextBlock Text="This development window is intentionally not a production slicer UI. Native manufacturing export stays blocked until toolpaths, firmware post-processing and validation are completed."
-                     TextWrapping="Wrap" Foreground="#FFC16E"/>
-        </GroupBox>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Opacity" Value="0.84"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value="0.35"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="TextBox"><Setter Property="Background" Value="{DynamicResource InputBg}"/><Setter Property="Foreground" Value="{DynamicResource TextFg}"/><Setter Property="BorderBrush" Value="#426078"/><Setter Property="Padding" Value="6"/><Setter Property="Margin" Value="3"/></Style>
+  <Style TargetType="ComboBox"><Setter Property="Margin" Value="3"/><Setter Property="Padding" Value="5"/></Style>
+  <Style TargetType="GroupBox"><Setter Property="Foreground" Value="{DynamicResource TextFg}"/><Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}"/><Setter Property="Margin" Value="5"/><Setter Property="Padding" Value="8"/></Style>
+  <Style TargetType="TextBlock"><Setter Property="Margin" Value="3"/></Style>
+  <Style TargetType="TabItem"><Setter Property="Padding" Value="17,10"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+ </Window.Resources>
+ <DockPanel>
+  <Border DockPanel.Dock="Top" Background="{DynamicResource PanelBg}" Padding="16,11">
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <StackPanel>
+     <TextBlock x:Name="AppTitle" Text="B3D SMARTPRINT STUDIO" FontSize="23" FontWeight="Bold" Foreground="#72BEFF"/>
+     <TextBlock x:Name="AppSubtitle" Text="Hybrid Studio • Native B3D Engine • printer/material profiles" Foreground="{DynamicResource MutedFg}"/>
+    </StackPanel>
+    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+     <TextBlock Text="Téma" VerticalAlignment="Center"/>
+     <ComboBox x:Name="ThemeSelect" Width="145" SelectionChanged="ChangeTheme">
+      <ComboBoxItem Content="Dark Pro" IsSelected="True"/><ComboBoxItem Content="Light Pro"/><ComboBoxItem Content="Graphite Blue"/><ComboBoxItem Content="Midnight Neon"/><ComboBoxItem Content="Neutral Gray"/>
+     </ComboBox>
+     <TextBlock Text="Jazyk" VerticalAlignment="Center"/>
+     <ComboBox x:Name="LanguageSelect" Width="88" SelectionChanged="ChangeLanguage">
+      <ComboBoxItem Content="SK" IsSelected="True"/><ComboBoxItem Content="EN"/><ComboBoxItem Content="CZ"/><ComboBoxItem Content="DE"/><ComboBoxItem Content="PL"/><ComboBoxItem Content="FR"/><ComboBoxItem Content="ES"/><ComboBoxItem Content="IT"/><ComboBoxItem Content="HU"/>
+     </ComboBox>
+     <TextBlock x:Name="AlphaWarning" Text="DEV • Native manufacturing export disabled" Foreground="#FFC16E" VerticalAlignment="Center"/>
+    </StackPanel>
+   </Grid>
+  </Border>
+  <StatusBar DockPanel.Dock="Bottom" Background="{DynamicResource PanelBg}"><TextBlock x:Name="Status" Text="Pripravené."/></StatusBar>
+  <TabControl x:Name="MainTabs" Margin="8" Background="{DynamicResource WindowBg}" Foreground="{DynamicResource TextFg}">
+   <TabItem x:Name="ModelTab" Header="Model Studio">
+    <Grid Margin="7">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="285"/><ColumnDefinition/><ColumnDefinition Width="310"/></Grid.ColumnDefinitions>
+     <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+       <GroupBox Header="Model">
+        <StackPanel>
+         <Button x:Name="OpenStlButton" Content="Otvoriť STL / 3MF" Click="OpenModel"/>
+         <TextBlock x:Name="ModelName" Text="Žiadny model" FontWeight="SemiBold" TextWrapping="Wrap"/>
+         <TextBlock x:Name="ModelInfo" Text="Pretiahni STL alebo 3MF do pracovnej plochy." Foreground="{DynamicResource MutedFg}" TextWrapping="Wrap"/>
+         <WrapPanel><Button Content="Fit" Click="FitModel"/><Button Content="Top" Click="TopModel"/><Button Content="Isometric" Click="IsoModel"/></WrapPanel>
+        </StackPanel>
+       </GroupBox>
+       <GroupBox Header="Transformácia">
+        <StackPanel>
+         <TextBlock Text="Posun X / Y / Z (mm)"/>
+         <StackPanel Orientation="Horizontal"><TextBox x:Name="MoveX" Text="0" Width="72"/><TextBox x:Name="MoveY" Text="0" Width="72"/><TextBox x:Name="MoveZ" Text="0" Width="72"/></StackPanel>
+         <TextBlock Text="Rotácia X / Y / Z (°)"/>
+         <StackPanel Orientation="Horizontal"><TextBox x:Name="RotX" Text="0" Width="72"/><TextBox x:Name="RotY" Text="0" Width="72"/><TextBox x:Name="RotZ" Text="0" Width="72"/></StackPanel>
+         <TextBlock Text="Mierka"/><TextBox x:Name="ScaleModel" Text="1"/>
+         <Button Content="Použiť transformáciu" Click="TransformModel"/>
+         <Button Content="Move to plate" Click="PlaceOnBed"/>
+         <Button Content="Reset model" Click="ResetModel"/>
+        </StackPanel>
+       </GroupBox>
+       <GroupBox Header="Geometry tools">
+        <WrapPanel>
+         <Button Content="Mirror X" Click="MirrorX"/><Button Content="Mirror Y" Click="MirrorY"/><Button Content="Mirror Z" Click="MirrorZ"/>
+        </WrapPanel>
+        <Button Content="Split bodies" Click="SplitBodies"/>
+        <Button Content="Mesh analysis" Click="AnalyzeMesh"/>
+        <Button Content="Layer sections" Click="PreviewSlices"/>
+        <Button Content="Export STL" Click="ExportStl"/>
+       </GroupBox>
       </StackPanel>
+     </ScrollViewer>
+     <Border Grid.Column="1" Margin="8" Background="#07101C" BorderBrush="{DynamicResource OutlineBrush}" BorderThickness="1" CornerRadius="14"
+             AllowDrop="True" PreviewDragOver="ModelDragOver" Drop="ModelDrop">
+      <Grid>
+       <Viewport3D x:Name="ModelViewport" ClipToBounds="True"
+                   MouseDown="ModelMouseDown" MouseMove="ModelMouseMove" MouseWheel="ModelMouseWheel" MouseUp="ModelMouseUp">
+        <Viewport3D.Camera><PerspectiveCamera x:Name="ModelCamera" Position="180,160,160" LookDirection="-180,-160,-150" UpDirection="0,0,1" FieldOfView="48"/></Viewport3D.Camera>
+        <ModelVisual3D><ModelVisual3D.Content><AmbientLight Color="#808080"/></ModelVisual3D.Content></ModelVisual3D>
+        <ModelVisual3D><ModelVisual3D.Content><DirectionalLight Color="#FFFFFF" Direction="-1,-1,-2"/></ModelVisual3D.Content></ModelVisual3D>
+        <ModelVisual3D x:Name="SceneVisual"/>
+       </Viewport3D>
+       <Border HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12" Background="#CC132439" Padding="10,6" CornerRadius="8">
+        <TextBlock x:Name="ModelViewLabel" Text="Drop STL / 3MF • wheel = zoom • drag = orbit" Foreground="White"/>
+       </Border>
+      </Grid>
+     </Border>
+     <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+       <GroupBox Header="B3D Native Slicer • Preview">
+        <StackPanel>
+         <TextBlock Text="Layer height"/><TextBox x:Name="NativeLayerHeight" Text="0.20"/>
+         <TextBlock Text="Line width"/><TextBox x:Name="NativeLineWidth" Text="0.42"/>
+         <TextBlock Text="Walls"/><TextBox x:Name="NativeWallCount" Text="2"/>
+         <TextBlock Text="Bottom solid layers"/><TextBox x:Name="NativeBottomLayers" Text="4"/>
+         <TextBlock Text="Top solid layers"/><TextBox x:Name="NativeTopLayers" Text="4"/>
+         <TextBlock Text="Sparse infill spacing"/><TextBox x:Name="NativeSparseSpacing" Text="3.0"/>
+         <Button Content="Vypočítať Native Preview" Click="PreviewNativePaths" Background="#276A54"/>
+         <TextBlock Text="Výrobný G-code z natívneho jadra je stále blokovaný." Foreground="#FFC16E" TextWrapping="Wrap"/>
+        </StackPanel>
+       </GroupBox>
+       <GroupBox Header="Build plate">
+        <StackPanel>
+         <TextBlock Text="Rozmery X / Y / Z (mm)"/>
+         <StackPanel Orientation="Horizontal"><TextBox x:Name="BedX" Text="256" Width="80"/><TextBox x:Name="BedY" Text="256" Width="80"/><TextBox x:Name="BedZ" Text="256" Width="80"/></StackPanel>
+         <Button Content="Použiť rozmery podložky" Click="ApplyBed"/>
+         <TextBlock Text="Podložka a 10 mm grid sú vykreslené priamo v 3D priestore." Foreground="{DynamicResource MutedFg}" TextWrapping="Wrap"/>
+        </StackPanel>
+       </GroupBox>
+      </StackPanel>
+     </ScrollViewer>
     </Grid>
-  </DockPanel>
+   </TabItem>
+
+   <TabItem x:Name="ProfilesTab" Header="Printers &amp; Profiles">
+    <Grid Margin="10">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="380"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+      <GroupBox Header="Profile sources"><StackPanel>
+       <Button Content="Nájsť lokálne Orca/Bambu profily" Click="DiscoverLocalProfiles"/>
+       <Button Content="Import Orca/Bambu profiles folder" Click="ImportOrcaProfiles"/>
+       <Button Content="Import Prusa vendor INI" Click="ImportPrusaProfiles"/>
+       <TextBlock x:Name="ProfileImportStatus" Text="Zatiaľ nie sú načítané profily." TextWrapping="Wrap"/>
+       <TextBlock Text="Filter"/><TextBox x:Name="ProfileSearch" TextChanged="OnProfileSearchChanged"/>
+      </StackPanel></GroupBox>
+      <GroupBox Header="Print configuration"><StackPanel>
+       <TextBlock Text="Printer / nozzle"/><ComboBox x:Name="ProfileMachines" DisplayMemberPath="Name" SelectionChanged="OnProfileMachineChanged"/>
+       <TextBlock Text="Filament"/><ComboBox x:Name="ProfileFilaments" DisplayMemberPath="Name" SelectionChanged="OnProfilePresetChanged"/>
+       <TextBlock Text="Process"/><ComboBox x:Name="ProfileProcesses" DisplayMemberPath="Name" SelectionChanged="OnProfilePresetChanged"/>
+       <Button Content="Validate combination" Click="ValidateSelectedProfiles" Background="#276A54"/>
+       <Button Content="Send process to Native Preview" Click="SendProfilesToNativePreview"/>
+       <Button Content="Assign JSON profiles to Orca backend" Click="UseSelectedProfilesForOrca"/>
+      </StackPanel></GroupBox>
+     </StackPanel></ScrollViewer>
+     <Grid Grid.Column="1" Margin="10,0,0,0">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="150"/></Grid.RowDefinitions>
+      <GroupBox Header="Profile details"><TextBlock x:Name="ProfileDetails" Text="Importuj profily a vyber tlačiareň." TextWrapping="Wrap"/></GroupBox>
+      <StackPanel Grid.Row="1" Orientation="Horizontal"><TextBlock Text="Detail:" VerticalAlignment="Center"/>
+       <ComboBox x:Name="ProfileDetailSource" Width="180" SelectionChanged="OnProfileDetailSourceChanged"><ComboBoxItem Content="Printer" IsSelected="True"/><ComboBoxItem Content="Filament"/><ComboBoxItem Content="Process"/></ComboBox>
+       <Button Content="Uložiť moje úpravy" Click="SaveSelectedProfileOverrides"/>
+      </StackPanel>
+      <DataGrid x:Name="ProfileFieldsGrid" Grid.Row="2" AutoGenerateColumns="False" CanUserAddRows="False" Margin="5"
+                Background="{DynamicResource PanelBg}" Foreground="{DynamicResource TextFg}" RowBackground="{DynamicResource InputBg}">
+       <DataGrid.Columns><DataGridTextColumn Header="Setting" Binding="{Binding Key}" IsReadOnly="True" Width="2*"/>
+        <DataGridTextColumn Header="Value" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Width="3*"/></DataGrid.Columns>
+      </DataGrid>
+      <TextBox x:Name="ProfileWarnings" Grid.Row="3" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+     </Grid>
+    </Grid>
+   </TabItem>
+
+   <TabItem x:Name="GcodeTab" Header="G-code Studio">
+    <Grid Margin="8">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="320"/><ColumnDefinition/><ColumnDefinition Width="340"/></Grid.ColumnDefinitions>
+     <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto"><StackPanel>
+      <GroupBox Header="Source"><StackPanel><Button x:Name="OpenGcodeButton" Content="Otvoriť G-code" Click="OpenGcode"/><TextBlock x:Name="FileLabel" Text="Žiadny súbor" TextWrapping="Wrap"/></StackPanel></GroupBox>
+      <GroupBox Header="Machine safety"><StackPanel>
+       <TextBlock Text="Firmware"/><ComboBox x:Name="Firmware"><ComboBoxItem Content="Neoverený – export blokovaný" IsSelected="True"/><ComboBoxItem Content="Marlin / RepRap (manuálne overený)"/><ComboBoxItem Content="Klipper (manuálne overený)"/></ComboBox>
+       <TextBlock Text="Max bed °C"/><TextBox x:Name="MaxBed" Text="110"/>
+      </StackPanel></GroupBox>
+      <GroupBox Header="Post-print cooling"><StackPanel>
+       <TextBlock Text="temperature °C, seconds"/>
+       <TextBox x:Name="Stages" Height="130" AcceptsReturn="True" Text="100,120&#10;90,120&#10;80,120" FontFamily="Consolas"/>
+       <Button Content="Vytvoriť upravenú kópiu" Click="ModifyCode"/>
+       <Button x:Name="SimulateButton" Content="Simulovať" Click="SimulateCode" Background="#276A54"/>
+       <Button x:Name="ExportButton" Content="Exportovať po simulácii" Click="ExportCode" Background="#73542C"/>
+      </StackPanel></GroupBox>
+     </StackPanel></ScrollViewer>
+     <Grid Grid.Column="1" Margin="6"><Grid.RowDefinitions><RowDefinition Height="3*"/><RowDefinition Height="2*"/></Grid.RowDefinitions>
+      <GroupBox Header="Toolpath XY preview"><Grid Background="#07101C"><Canvas x:Name="CanvasPreview" ClipToBounds="True" SizeChanged="CanvasSizeChanged"/><TextBlock x:Name="PreviewLabel" Text="Načítaj a simuluj G-code" VerticalAlignment="Top" Foreground="White" Background="#AA132439" Padding="7"/></Grid></GroupBox>
+      <GroupBox Grid.Row="1" Header="G-code"><TextBox x:Name="CodeView" FontFamily="Consolas" FontSize="11" AcceptsReturn="True" AcceptsTab="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextChanged="CodeChanged"/></GroupBox>
+     </Grid>
+     <Grid Grid.Column="2"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+      <GroupBox Header="Simulation"><TextBlock x:Name="Summary" Text="Bez výsledku" TextWrapping="Wrap"/></GroupBox>
+      <GroupBox Grid.Row="1" Header="Events"><ListBox x:Name="Events" Background="#111D2B" Foreground="#DBE9F6" FontFamily="Consolas"/></GroupBox>
+      <GroupBox Grid.Row="2" Header="Warnings"><TextBox x:Name="Warnings" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/></GroupBox>
+     </Grid>
+    </Grid>
+   </TabItem>
+
+   <TabItem Header="Slicer Backend">
+    <Grid Margin="12"><Grid.ColumnDefinitions><ColumnDefinition Width="410"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <ScrollViewer><StackPanel>
+      <GroupBox Header="OrcaSlicer CLI • optional fallback"><StackPanel>
+       <TextBlock Text="B3D spúšťa samostatne nainštalovaný OrcaSlicer. Binárky ani jeho zdrojový kód nie sú súčasťou B3D." TextWrapping="Wrap"/>
+       <TextBlock Text="EXE"/><DockPanel><Button DockPanel.Dock="Right" Content="Vybrať" Click="PickOrcaExe"/><TextBox x:Name="OrcaExe" IsReadOnly="True"/></DockPanel>
+       <TextBlock Text="Model STL/3MF"/><DockPanel><Button DockPanel.Dock="Right" Content="Vybrať" Click="PickSliceModel"/><TextBox x:Name="OrcaModel" IsReadOnly="True"/></DockPanel>
+       <TextBlock Text="Machine JSON"/><DockPanel><Button DockPanel.Dock="Right" Content="Vybrať" Click="PickOrcaMachine"/><TextBox x:Name="OrcaMachine" IsReadOnly="True"/></DockPanel>
+       <TextBlock Text="Process JSON"/><DockPanel><Button DockPanel.Dock="Right" Content="Vybrať" Click="PickOrcaProcess"/><TextBox x:Name="OrcaProcess" IsReadOnly="True"/></DockPanel>
+       <TextBlock Text="Filament JSON"/><DockPanel><Button DockPanel.Dock="Right" Content="Vybrať" Click="PickOrcaFilament"/><TextBox x:Name="OrcaFilament" IsReadOnly="True"/></DockPanel>
+       <TextBlock Text="Output"/><DockPanel><Button DockPanel.Dock="Right" Content="Vybrať" Click="PickOrcaOutput"/><TextBox x:Name="OrcaOutput" IsReadOnly="True"/></DockPanel>
+       <Button x:Name="OrcaSliceButton" Content="Slice" Click="RunOrcaSlice" Background="#276A54"/>
+       <Button x:Name="OrcaStopButton" Content="Stop" Click="StopOrcaSlice" IsEnabled="False" Background="#814B4B"/>
+      </StackPanel></GroupBox>
+     </StackPanel></ScrollViewer>
+     <Grid Grid.Column="1" Margin="10"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <TextBlock x:Name="OrcaSliceStatus" Text="Vyber backend, model a profily." FontWeight="SemiBold"/>
+      <TextBox x:Name="OrcaSliceLog" Grid.Row="1" IsReadOnly="True" FontFamily="Consolas" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+      <Button x:Name="OrcaOpenResult" Grid.Row="2" Content="Načítať výsledný G-code do B3D" Click="LoadOrcaGcode" IsEnabled="False"/>
+     </Grid>
+    </Grid>
+   </TabItem>
+
+   <TabItem x:Name="PilotTab" Header="B3D Pilot">
+    <Grid Margin="12"><Grid.ColumnDefinitions><ColumnDefinition Width="360"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <ScrollViewer><StackPanel>
+      <GroupBox Header="AI provider"><StackPanel>
+       <TextBlock Text="Provider"/><ComboBox x:Name="PilotProvider"><ComboBoxItem Content="OpenAI-compatible" IsSelected="True"/><ComboBoxItem Content="Azure OpenAI"/><ComboBoxItem Content="Local OpenAI-compatible"/></ComboBox>
+       <TextBlock Text="Endpoint"/><TextBox x:Name="PilotEndpoint" Text="https://api.openai.com/v1/chat/completions"/>
+       <TextBlock Text="Model"/><TextBox x:Name="PilotModel" Text="gpt-4.1-mini"/>
+       <TextBlock Text="API key (session only)"/><PasswordBox x:Name="PilotKey" Margin="3" Padding="7"/>
+       <Button x:Name="PilotInsertSummaryButton" Content="Vložiť G-code súhrn do otázky" Click="PilotInsertSummary"/>
+       <TextBlock Text="Pilot nesmie autonómne meniť G-code ani spúšťať tlačiareň." Foreground="#FFC16E" TextWrapping="Wrap"/>
+      </StackPanel></GroupBox>
+     </StackPanel></ScrollViewer>
+     <Grid Grid.Column="1"><Grid.RowDefinitions><RowDefinition/><RowDefinition Height="150"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <GroupBox Header="Response"><TextBox x:Name="PilotResponse" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/></GroupBox>
+      <GroupBox Grid.Row="1" Header="Question"><TextBox x:Name="PilotQuestion" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/></GroupBox>
+      <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right"><Button x:Name="PilotSendButton" Content="Send" Click="PilotSend"/><Button Content="Copy" Click="PilotCopy"/></StackPanel>
+     </Grid>
+    </Grid>
+   </TabItem>
+  </TabControl>
+ </DockPanel>
 </Window>
