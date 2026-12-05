@@ -153,9 +153,18 @@ public static class B3DLayerPathPlanner
                     xs.Add(a.X+(y-a.Y)*(b.X-a.X)/(b.Y-a.Y));
             }
             xs.Sort();
-            if(xs.Count!=2)throw new InvalidDataException("Unsafe scanline intersection count for convex path.");
-            if(xs[1]-xs[0]<=Eps)continue;
-            var first=(row%2==0)?xs[0]:xs[1];var second=(row%2==0)?xs[1]:xs[0];
+            // The final centered scanline can legitimately land just outside the polygon
+            // when the span is not an exact multiple of spacing. Vertex touches may also
+            // produce numerically duplicated crossings. Both cases are safe to normalize.
+            if(xs.Count==0)continue;
+            var unique=new List<double>(xs.Count);
+            foreach(var x in xs)
+                if(unique.Count==0 || Math.Abs(x-unique[^1])>Eps)unique.Add(x);
+            if(unique.Count==0)continue;
+            if(unique.Count!=2)
+                throw new InvalidDataException($"Unsafe scanline intersection count for convex path: {unique.Count}.");
+            if(unique[1]-unique[0]<=Eps)continue;
+            var first=(row%2==0)?unique[0]:unique[1];var second=(row%2==0)?unique[1]:unique[0];
             PathPoint Unrotate(double x)=>new(x*cos-y*sin,x*sin+y*cos);
             paths.Add(new(role,layer,z,new[]{Unrotate(first),Unrotate(second)},Math.Abs(second-first)));
         }
