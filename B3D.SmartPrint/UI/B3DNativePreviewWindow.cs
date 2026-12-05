@@ -32,8 +32,7 @@ public sealed class B3DNativePreviewWindow : Window
         controls.Children.Add(layerInfo);controls.Children.Add(layerSlider);
         controls.Children.Add(new TextBlock {Text="Modrá: vonkajšia stena   •   Tyrkysová: vnútorná stena   •   Oranžová: plná výplň   •   Zelená: riedka výplň",
             Foreground=Brushes.LightGray,Margin=new Thickness(12,2,12,8)});
-        var warnings=new TextBlock {Text=string.Join("
-",preview.Warnings.Distinct().Take(4)),
+        var warnings=new TextBlock {Text=string.Join(Environment.NewLine,preview.Warnings.Distinct().Take(4)),
             TextWrapping=TextWrapping.Wrap,Foreground=Brushes.LightSalmon,Margin=new Thickness(12,4,12,10),MaxHeight=80};
         DockPanel.SetDock(warnings,Dock.Bottom);root.Children.Add(warnings);
         root.Children.Add(canvas);
