@@ -23,6 +23,32 @@ try {
   try { StlEngine.SaveBinary(model,stl);throw new Exception("overwrite allowed"); } catch(IOException){Check(true,"ochrana pred prepisom STL");}
   File.WriteAllText(Path.Combine(dir,"ascii.stl"),"solid x\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid x");
   Check(StlEngine.Load(Path.Combine(dir,"ascii.stl")).Count == 1,"ASCII STL import");
+
+  var threeMf=Path.Combine(dir,"sample.3mf");
+  using(var fs=File.Create(threeMf))
+  using(var zip=new System.IO.Compression.ZipArchive(fs,System.IO.Compression.ZipArchiveMode.Create))
+  {
+    var entry=zip.CreateEntry("3D/3dmodel.model");
+    using var writer=new StreamWriter(entry.Open());
+    writer.Write("""
+<?xml version="1.0" encoding="UTF-8"?>
+<model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
+ <resources>
+  <object id="1" type="model"><mesh>
+   <vertices>
+    <vertex x="0" y="0" z="0"/><vertex x="10" y="0" z="0"/><vertex x="0" y="10" z="0"/>
+   </vertices>
+   <triangles><triangle v1="0" v2="1" v3="2"/></triangles>
+  </mesh></object>
+ </resources>
+ <build><item objectid="1"/></build>
+</model>
+""");
+  }
+  var imported3mf=ThreeMfEngine.Load(threeMf);
+  Check(imported3mf.Count==1,"3MF native mesh import");
+  Check(Math.Abs(imported3mf.Bounds().Max.X-10)<0.001 && Math.Abs(imported3mf.Bounds().Max.Y-10)<0.001,
+      "3MF dimensions preserved");
 } finally {Directory.Delete(dir,true);}
 
 // Prevent silent WPF startup failures after XAML files are moved into UI folders.
