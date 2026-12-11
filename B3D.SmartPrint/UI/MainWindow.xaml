@@ -1,7 +1,7 @@
 <Window x:Class="B3D.SmartPrint.MainWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="B3D SmartPrint Studio • Development"
+ Title="B3D SmartPrint Studio • VO VÝVOJI — NEDOKONČENÁ VERZIA"
  Width="1480" Height="900" MinWidth="1100" MinHeight="720"
  Background="{DynamicResource WindowBg}" Foreground="{DynamicResource TextFg}"
  WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13">
@@ -39,7 +39,7 @@
     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <StackPanel>
      <TextBlock x:Name="AppTitle" Text="B3D SMARTPRINT STUDIO" FontSize="23" FontWeight="Bold" Foreground="#72BEFF"/>
-     <TextBlock x:Name="AppSubtitle" Text="Hybrid Studio • Native B3D Engine • printer/material profiles" Foreground="{DynamicResource MutedFg}"/>
+     <TextBlock x:Name="AppSubtitle" Text="VO VÝVOJI • rozpracovaný a nefunkčný prototyp" Foreground="{DynamicResource MutedFg}"/>
     </StackPanel>
     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
      <TextBlock Text="Téma" VerticalAlignment="Center"/>
@@ -50,11 +50,14 @@
      <ComboBox x:Name="LanguageSelect" Width="88" SelectionChanged="ChangeLanguage">
       <ComboBoxItem Content="SK" IsSelected="True"/><ComboBoxItem Content="EN"/><ComboBoxItem Content="CZ"/><ComboBoxItem Content="DE"/><ComboBoxItem Content="PL"/><ComboBoxItem Content="FR"/><ComboBoxItem Content="ES"/><ComboBoxItem Content="IT"/><ComboBoxItem Content="HU"/>
      </ComboBox>
-     <TextBlock x:Name="AlphaWarning" Text="DEV • Native manufacturing export disabled" Foreground="#FFC16E" VerticalAlignment="Center"/>
+     <TextBlock x:Name="AlphaWarning" Text="VO VÝVOJI" Foreground="#FFC16E" VerticalAlignment="Center"/>
     </StackPanel>
    </Grid>
   </Border>
-  <StatusBar DockPanel.Dock="Bottom" Background="{DynamicResource PanelBg}"><TextBlock x:Name="Status" Text="Pripravené."/></StatusBar>
+  <Border DockPanel.Dock="Top" Background="#522B10" BorderBrush="#FFCA80" BorderThickness="1" Padding="12" Margin="8,4">
+   <TextBlock x:Name="DevelopmentBanner" Text="VO VÝVOJI • NEFUNKČNÝ A NEDOKONČENÝ PROTOTYP" TextWrapping="Wrap" FontWeight="Bold" Foreground="#FFF1DA"/>
+  </Border>
+  <StatusBar DockPanel.Dock="Bottom" Background="{DynamicResource PanelBg}"><TextBlock x:Name="Status" Text="VO VÝVOJI • Nedokončený a nefunkčný prototyp."/></StatusBar>
   <TabControl x:Name="MainTabs" Margin="8" Background="{DynamicResource WindowBg}" Foreground="{DynamicResource TextFg}">
    <TabItem x:Name="ModelTab" Header="Model Studio">
     <Grid Margin="7">

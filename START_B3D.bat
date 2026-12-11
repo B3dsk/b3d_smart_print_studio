@@ -1,12 +1,14 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
+echo VO VYVOJI - NEFUNKCNY A NEDOKONCENY PROTOTYP.
+echo Len na vyvoj. Build ani test nepotvrdzuju pouzitelnost na tlac.
 
 set "LOGDIR=%~dp0runtime\logs"
 if not exist "%LOGDIR%" mkdir "%LOGDIR%" >nul 2>&1
 set "LOG=%LOGDIR%\launcher.log"
 
-echo [%date% %time%] B3D SmartPrint Studio launcher >> "%LOG%"
+echo [%date% %time%] B3D SmartPrint Studio - VO VYVOJI - NEFUNKCNY PROTOTYP >> "%LOG%"
 
 rem 1) Prefer published self-contained build.
 if exist "%~dp0publish-win-x64\B3D.SmartPrint.exe" (

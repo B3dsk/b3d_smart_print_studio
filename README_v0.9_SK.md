@@ -1,3 +1,7 @@
+> **VO VÝVOJI — NEFUNKČNÝ A NEDOKONČENÝ PROTOTYP.** Aplikácia ako celok zatiaľ nie je použiteľný slicer. Funkcie môžu chýbať alebo zlyhávať. Úspešný build či čiastkový test nepotvrdzuje použiteľnosť ani správnosť tlačového výstupu.
+
+> **Historický vývojový záznam.** Pôvodný text nižšie opisuje staršiu iteráciu; nepredstavuje aktuálne potvrdenie funkčnosti. Aktuálny stav je uvedený v hlavnom README a v STAV_PROJEKTU.md.
+
 # B3D SmartPrint Studio NATIVE v0.9 – B3D Engine, prvý geometrický modul
 
 Toto je **skutočný zdrojový projekt C# / WPF**, nie prebalený Python. Nový `Modules/Geometry/B3DSliceEngine.cs` obsahuje vlastný algoritmus priesečníkov trojuholníkov STL s výškovými rovinami, skladanie 2D obrysov, evidenciu otvorených reťazcov a kontrolu limitov. V Model Studio je tlačidlo **B3D Engine • Rezy vrstiev**, ktoré volá engine a zobrazuje počty vypočítaných vrstiev a obrysov.

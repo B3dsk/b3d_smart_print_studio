@@ -1,4 +1,5 @@
 $ErrorActionPreference = 'Stop'
+Write-Host 'VO VYVOJI - NEFUNKCNY A NEDOKONCENY PROTOTYP. Len na vyvoj.'
 Set-Location -LiteralPath $PSScriptRoot
 $logDirectory = Join-Path $PSScriptRoot 'runtime\logs'
 New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null

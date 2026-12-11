@@ -1,3 +1,7 @@
+> **VO VÝVOJI — NEFUNKČNÝ A NEDOKONČENÝ PROTOTYP.** Aplikácia ako celok zatiaľ nie je použiteľný slicer. Funkcie môžu chýbať alebo zlyhávať. Úspešný build či čiastkový test nepotvrdzuje použiteľnosť ani správnosť tlačového výstupu.
+
+> **Historický vývojový záznam.** Pôvodný text nižšie opisuje staršiu iteráciu; nepredstavuje aktuálne potvrdenie funkčnosti. Aktuálny stav je uvedený v hlavnom README a v STAV_PROJEKTU.md.
+
 # B3D SmartPrint Studio v1.3 – Native Infill Foundation
 
 Táto verzia nadväzuje na v1.2, zachováva WPF UI, STL, profilové a Orca CLI moduly.

@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param([switch]$Offline)
 $ErrorActionPreference='Stop'
+Write-Host 'VO VYVOJI - NEFUNKCNY A NEDOKONCENY PROTOTYP. Len na vyvoj, nie na pripravu tlace.' -ForegroundColor Yellow
 $root=Join-Path $env:LOCALAPPDATA 'B3D\SmartPrintLauncher'
 $repo='B3dsk/b3d_smart_print_studio'
 $asset='B3D-win-x64.zip'

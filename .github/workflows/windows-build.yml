@@ -1,4 +1,4 @@
-name: Windows build and self-test
+name: DEV - Windows build and self-test (incomplete prototype)
 
 on:
   push:
@@ -17,6 +17,11 @@ jobs:
     timeout-minutes: 20
 
     steps:
+      - name: Development status
+        shell: pwsh
+        run: |
+          '## VO VÝVOJI — NEFUNKČNÝ A NEDOKONČENÝ PROTOTYP' >> $env:GITHUB_STEP_SUMMARY
+          'Build a self-testy overujú iba technické kontroly, nie funkčný tlačový postup.' >> $env:GITHUB_STEP_SUMMARY
       - name: Checkout
         uses: actions/checkout@v4
 

@@ -20,14 +20,14 @@ public sealed class B3DNativePreviewWindow : Window
     public B3DNativePreviewWindow(B3DLayerPreview value)
     {
         preview=value ?? throw new ArgumentNullException(nameof(value));
-        Title="B3D Native • Layer Path Preview (NOT G-CODE)";
+        Title="B3D Native • VO VÝVOJI — NEDOKONČENÝ NÁHĽAD";
         Width=950;Height=720;MinWidth=600;MinHeight=450;
         Background=new SolidColorBrush(Color.FromRgb(14,24,38));
         layerSlider.Maximum=Math.Max(1,preview.LayerCount);
         layerSlider.Value=1;
         var root=new DockPanel();Content=root;
         var controls=new StackPanel();DockPanel.SetDock(controls,Dock.Top);root.Children.Add(controls);
-        controls.Children.Add(new TextBlock { Text="VÝVOJOVÝ NÁHĽAD • nie je určený pre výrobný G-code",
+        controls.Children.Add(new TextBlock { Text="VO VÝVOJI • NEDOKONČENÝ PROTOTYP • náhľad nepotvrdzuje tlačiteľnosť",
             Foreground=new SolidColorBrush(Color.FromRgb(255,192,108)),Margin=new Thickness(12,10,12,4),FontWeight=FontWeights.Bold});
         controls.Children.Add(layerInfo);controls.Children.Add(layerSlider);
         controls.Children.Add(new TextBlock {Text="Modrá: vonkajšia stena   •   Tyrkysová: vnútorná stena   •   Oranžová: plná výplň   •   Zelená: riedka výplň",

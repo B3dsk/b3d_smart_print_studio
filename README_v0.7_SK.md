@@ -1,3 +1,7 @@
+> **VO VÝVOJI — NEFUNKČNÝ A NEDOKONČENÝ PROTOTYP.** Aplikácia ako celok zatiaľ nie je použiteľný slicer. Funkcie môžu chýbať alebo zlyhávať. Úspešný build či čiastkový test nepotvrdzuje použiteľnosť ani správnosť tlačového výstupu.
+
+> **Historický vývojový záznam.** Pôvodný text nižšie opisuje staršiu iteráciu; nepredstavuje aktuálne potvrdenie funkčnosti. Aktuálny stav je uvedený v hlavnom README a v STAV_PROJEKTU.md.
+
 # B3D SmartPrint Studio NATIVE v0.7 — UI + Pilot source
 
 Visual Studio 2022, C# / .NET 8 WPF. **Bez inštalátora** (odložený na koniec projektu).

@@ -1,4 +1,7 @@
-# B3D SmartPrint Studio
+# B3D SmartPrint Studio — VO VÝVOJI
+
+> **VO VÝVOJI — NEFUNKČNÝ A NEDOKONČENÝ PROTOTYP.** Aplikácia ako celok zatiaľ nie je použiteľný slicer. Funkcie môžu chýbať alebo zlyhávať. Úspešný build či čiastkový test nepotvrdzuje použiteľnosť ani správnosť tlačového výstupu.
+
 
 Vývojová Windows aplikácia pre prípravu 3D tlače, geometriu, profily, G-code a vlastný B3D slicer. Aktuálny stav je DEV, nie produkčne overený slicer.
 
@@ -18,8 +21,10 @@ Pred prvým použitím musí existovať úspešne publikované vydanie. Workflow
 - `Publish_Windows_EXE.bat`: lokálne publikovanie pre vývojára.
 - Zdrojový vývoj vyžaduje .NET SDK 9, aplikácia cieli na .NET 8 WPF.
 
-## Moduly a obmedzenia
+## Rozpracované moduly — bez potvrdenia funkčnosti
 
 Geometry: STL, základný 3MF import a transformácie. STEP ešte nemá CAD kernel. NativeSlicer: vrstvy, steny a výplň jednoduchých konvexných obrysov; výrobný G-code je blokovaný. Profile Manager: import lokálnych profilov Orca/Bambu a základný Prusa INI. Orca CLI: samostatný externý backend. G-code Studio: čiastočná simulácia a postprocessing. Pilot: voliteľný AI poradca. Podpory a nesting sú zatiaľ analytické moduly.
 
-Žiadne externé slicery ani ich profily nie sú pribalené. Pred výrobnou tlačou treba overiť výstup na konkrétnom stroji.
+Žiadne externé slicery ani ich profily nie sú pribalené. Táto verzia nie je určená na prípravu výrobnej tlače. Kompletný tlačový postup zatiaľ nie je potvrdený ako funkčný.
+
+Aktuálne označenie a rozsah overenia: [STAV_PROJEKTU.md](STAV_PROJEKTU.md).

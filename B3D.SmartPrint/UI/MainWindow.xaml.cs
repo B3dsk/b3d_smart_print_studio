@@ -16,7 +16,7 @@ public partial class MainWindow : Window
         language.Load("sk");
         InitializeProfileTab();
         InitializeModelWorkspace();
-        Status.Text="B3D SmartPrint Studio pripravené • develop";
+        Status.Text=language.Get("status.ready");
     }
 
     void ChangeLanguage(object sender,SelectionChangedEventArgs e)
@@ -27,7 +27,9 @@ public partial class MainWindow : Window
         if(!language.Load(selected)){Status.Text="Language file unavailable.";return;}
         AppTitle.Text=language.Get("app.title");
         AppSubtitle.Text=language.Get("app.subtitle");
-        AlphaWarning.Text=language.Get("app.warning");
+        AlphaWarning.Text=language.Get("app.development");
+        DevelopmentBanner.Text=language.Get("app.warning");
+        Title=language.Get("app.title")+" • "+language.Get("app.development");
         GcodeTab.Header=language.Get("tab.gcode");
         ModelTab.Header=language.Get("tab.model");
         PilotTab.Header=language.Get("tab.pilot");
