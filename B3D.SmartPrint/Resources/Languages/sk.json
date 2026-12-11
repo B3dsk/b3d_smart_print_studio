@@ -1,15 +1,16 @@
 {
   "app.title": "B3D SMARTPRINT STUDIO",
-  "app.subtitle": "Natívna Windows aplikácia • C# / .NET 8",
-  "app.warning": "ALPHA • Nie je certifikované pre výrobnú tlač",
+  "app.subtitle": "VO VÝVOJI • Rozpracovaný prototyp pre Windows",
+  "app.warning": "VO VÝVOJI • NEFUNKČNÝ A NEDOKONČENÝ PROTOTYP",
   "tab.gcode": "G-code Studio",
   "tab.model": "Model Studio • STL",
   "button.open.gcode": "Otvoriť G-code",
   "button.open.stl": "Otvoriť STL",
   "button.simulate": "Simulovať a porovnať",
   "button.export": "Exportovať až po simulácii",
-  "status.ready": "Pripravené. Najprv zvoľ profil a otvor G-code.",
+  "status.ready": "VO VÝVOJI • NEFUNKČNÝ A NEDOKONČENÝ PROTOTYP",
   "label.language": "Jazyk",
-  "status.lang": "Jazyk rozhrania: Slovenčina (niektoré technické popisy ostávajú v SK)",
-  "tab.pilot": "B3D Pilot • AI"
+  "status.lang": "VO VÝVOJI • Jazyk rozhrania: Slovenčina (niektoré technické popisy ostávajú v SK)",
+  "tab.pilot": "B3D Pilot • AI",
+  "app.development": "VO VÝVOJI"
 }

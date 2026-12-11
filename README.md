@@ -1,4 +1,7 @@
-# B3D SmartPrint Studio
+# B3D SmartPrint Studio — VO VÝVOJI
+
+> **VO VÝVOJI — NEFUNKČNÝ A NEDOKONČENÝ PROTOTYP.** Aplikácia ako celok zatiaľ nie je použiteľný slicer. Funkcie môžu chýbať alebo zlyhávať. Úspešný build či čiastkový test nepotvrdzuje použiteľnosť ani správnosť tlačového výstupu.
+
 
 **B3D SmartPrint Studio** is an experimental native Windows application for 3D-print preparation, model processing, printer/material profiles, G-code analysis and a gradually developed native B3D slicing engine.
 
@@ -47,12 +50,12 @@ Publish_Windows_EXE.bat
 - **NativeSlicer** — experimental contour, layer-path and infill planning
 - **Profiles** — printer/material/process profile catalogue, validation and overrides
 - **Slicing** — optional OrcaSlicer CLI bridge while the native engine is developed
-- **GCode** — G-code analysis and safe post-processing tools
+- **GCode** — G-code analysis and experimental post-processing routines (not validated for printer use)
 - **Supports / Nesting / Machine** — early-stage analytical modules
 - **Pilot** — AI-assistant foundation
 - **B3D.SmartPrint.SelfTest** — regression/self-test executable
 
-## Supported development environment
+## Intended development environment
 
 - Windows 10/11 x64
 - Visual Studio 2022 recommended
@@ -66,3 +69,5 @@ This repository is under active development. Generated or modified machine code 
 ## Licensing / third-party software
 
 Third-party components and integrations must retain their original licenses. See `B3D.SmartPrint/External/Licenses/THIRD_PARTY_NOTICES.txt` and module documentation. OrcaSlicer integration is kept as an external CLI bridge rather than copied into the B3D source tree.
+
+Aktuálne označenie a rozsah overenia: [STAV_PROJEKTU.md](STAV_PROJEKTU.md).

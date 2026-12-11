@@ -7,6 +7,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>B3D.SmartPrint</AssemblyName>
     <RootNamespace>B3D.SmartPrint</RootNamespace>
+    <Product>B3D SmartPrint Studio — VO VÝVOJI</Product>
+    <Description>Nedokončený a nefunkčný vývojový prototyp. Nie je určený na prípravu výrobnej tlače.</Description>
   </PropertyGroup>
   <ItemGroup>
     <Content Include="Resources\Languages\*.json" CopyToOutputDirectory="PreserveNewest" />
