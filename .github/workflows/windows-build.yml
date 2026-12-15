@@ -66,3 +66,21 @@ jobs:
           name: B3D-SmartPrint-1.7-DEV-win-x64
           path: preview/
           if-no-files-found: error
+
+      - name: Test DEV launcher against last successful package and offline cache
+        if: github.head_ref == 'dev/1.7-stl-orca-preview' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'B3D launcher test'
+          foreach ($mode in 'online','offline') {
+            if ($mode -eq 'offline') { $env:GH_TOKEN = '' }
+            cmd.exe /d /c 'SPUSTI_B3D_DEV.cmd <nul'
+            if ($LASTEXITCODE -ne 0) { throw "Launcher failed $mode" }
+            $app = Get-Process -Name B3D.SmartPrint -ErrorAction Stop
+            if ($app.MainWindowTitle -notlike 'B3D SmartPrint Studio*') { throw 'Unexpected window' }
+            $app.Kill()
+            $app.WaitForExit()
+            Write-Host "PASS launcher $mode"
+          }
