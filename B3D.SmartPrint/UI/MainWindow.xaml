@@ -1,4 +1,4 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<Window x:Class="B3D.SmartPrint.UI.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="B3D SmartPrint Studio • VO VÝVOJI — NEDOKONČENÁ VERZIA"
         Width="1280" Height="800" MinWidth="900" MinHeight="600"
@@ -23,7 +23,7 @@
   <DockPanel>
     <Border DockPanel.Dock="Top" Background="#132439" Padding="18,12">
       <StackPanel>
-        <TextBlock Text="B3D SMARTPRINT STUDIO" FontSize="24" FontWeight="Bold" Foreground="#72BEFF"/>
+        <TextBlock Text="B3D SMARTPRINT STUDIO   /   1.7 DEV" FontSize="24" FontWeight="Bold" Foreground="#72BEFF"/>
         <TextBlock Text="Rozpracovaný a nefunkčný prototyp • iba na vývoj"
                    Foreground="#AFBFD0"/>
       </StackPanel>
@@ -35,32 +35,42 @@
     <StatusBar DockPanel.Dock="Bottom" Background="#132439">
       <TextBlock Text="VO VÝVOJI • nefunkčný a nedokončený prototyp"/>
     </StatusBar>
-    <Grid Margin="18">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="2*"/>
-        <ColumnDefinition Width="*"/>
-      </Grid.ColumnDefinitions>
-      <Border Grid.Column="0" Margin="6" Background="#07101C" BorderBrush="#354E6A"
-              BorderThickness="1" CornerRadius="14">
-        <Grid>
-          <TextBlock Text="PRACOVNÁ PLOCHA — VO VÝVOJI&#10;&#10;Ovládanie modelu a celý tlačový postup nie sú dokončené ani overené."
-                     HorizontalAlignment="Center" VerticalAlignment="Center"
-                     TextAlignment="Center" Foreground="#9EB2CA" FontSize="17"/>
-        </Grid>
-      </Border>
-      <StackPanel Grid.Column="1">
-        <GroupBox Header="Rozpracované moduly — neoverená funkčnosť">
-          <StackPanel>
-            <TextBlock Text="Zdrojové moduly vo vývoji:" FontWeight="SemiBold"/>
-            <TextBlock Text="• STL geometry and mesh analysis&#10;• Layer slicing geometry&#10;• Native contour / wall / infill planning&#10;• Printer, filament and process profile engine&#10;• Orca CLI bridge&#10;• Supports / nesting analysis&#10;• G-code safety engine"
-                       TextWrapping="Wrap" Foreground="#C5D6E8"/>
+    <Grid Margin="16">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="340"/></Grid.ColumnDefinitions>
+      <DockPanel Margin="6">
+        <TextBlock DockPanel.Dock="Top" x:Name="ModelInfo" Text="Vyber STL pre náhľad geometrie" FontSize="16" TextWrapping="Wrap" Margin="0,0,0,12"/>
+        <StackPanel DockPanel.Dock="Bottom">
+          <Slider x:Name="Layer" Minimum="0" Maximum="0" IsSnapToTickEnabled="True" TickFrequency="1" Margin="0,12" IsEnabled="False"/>
+          <TextBlock x:Name="Caption" Text="Prierez STL • výška vrstvy 0,20 mm • bez dráh tlače" TextWrapping="Wrap"/>
+        </StackPanel>
+        <Border Background="#07101C" CornerRadius="10" Padding="16">
+          <Viewbox Stretch="Uniform">
+            <Path x:Name="Section" Stroke="#50DDD0" Stretch="None"/>
+          </Viewbox>
+        </Border>
+      </DockPanel>
+      <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="12,0">
+        <StackPanel>
+          <StackPanel x:Name="Inputs">
+            <Button Content="Otvoriť STL a zobraziť rezy" Click="LoadModel"/>
+            <GroupBox Header="OrcaSlicer • externé slicovanie">
+              <StackPanel>
+                <TextBlock Text="Vyber vlastnú inštaláciu a kompatibilné profily JSON. Výšku vrstvy pre tlač určuje profil procesu." TextWrapping="Wrap" Margin="4,0,4,8"/>
+                <Button Tag="0" Content="OrcaSlicer.exe…" Click="Choose"/>
+                <Button Tag="1" Content="Tlačiareň…" Click="Choose"/>
+                <Button Tag="2" Content="Proces…" Click="Choose"/>
+                <Button Tag="3" Content="Filament…" Click="Choose"/>
+                <Button Tag="4" Content="Výstupný priečinok…" Click="Choose"/>
+                <Button x:Name="RunButton" IsEnabled="False" Background="#11665E" Content="Spustiť OrcaSlicer" Click="RunOrca"/>
+              </StackPanel>
+            </GroupBox>
           </StackPanel>
-        </GroupBox>
-        <GroupBox Header="Stav aplikácie — VO VÝVOJI">
-          <TextBlock Text="Nefunkčný a nedokončený vývojový prototyp. Úspešné zostavenie ani čiastkový test nepotvrdzujú funkčný slicer alebo správny výstup pre tlačiareň."
-                     TextWrapping="Wrap" Foreground="#FFC16E"/>
-        </GroupBox>
-      </StackPanel>
+          <Button x:Name="StopButton" Content="Zrušiť" IsEnabled="False" Click="Stop"/>
+          <ProgressBar x:Name="Busy" Height="4" Visibility="Hidden" Margin="4"/>
+          <TextBox x:Name="Report" Background="#132439" Foreground="#DAECFA" Padding="8" Margin="4" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="130" Text="Výstup je experimentálny. Pred tlačou ho skontroluj."/>
+          <Button x:Name="ShowResult" IsEnabled="False" Content="Otvoriť priečinok výsledku" Click="Reveal"/>
+        </StackPanel>
+      </ScrollViewer>
     </Grid>
   </DockPanel>
 </Window>
