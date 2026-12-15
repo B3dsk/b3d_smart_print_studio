@@ -237,8 +237,8 @@ try
     Check(failedJob.ExitCode == 2 && failedJob.GcodeFiles.Count + failedJob.ThreeMfFiles.Count == 0, "Orca: discard partial output");
     var sample = Path.Combine(jobRoot, "cube.stl");
     StlEngine.SaveBinary(cube, sample);
-    var previewStack = B3DSliceEngine.Slice(StlEngine.Load(sample), 0.2);
-    Check(previewStack.Layers.Count == 50 && previewStack.Layers.All(l => l.ClosedContours.Count == 1), "STL roundtrip: 50 closed sections");
+    var roundTripSections = B3DSliceEngine.Slice(StlEngine.Load(sample), 0.2);
+    Check(roundTripSections.Layers.Count == 50 && roundTripSections.Layers.All(l => l.ClosedContours.Count == 1), "STL roundtrip: 50 closed sections");
 }
 finally { Directory.Delete(jobRoot, true); }
 Console.WriteLine($"Completed {success} checks.");
