@@ -37,3 +37,32 @@ jobs:
 
       - name: Run self-test
         run: dotnet run --project B3D.SmartPrint.SelfTest/B3D.SmartPrint.SelfTest.csproj -c Release --no-restore
+
+      - name: Publish portable Windows preview for STL branch
+        if: github.head_ref == 'dev/1.7-stl-orca-preview'
+        run: dotnet publish B3D.SmartPrint/B3D.SmartPrint.csproj -c Release -r win-x64 --self-contained true -o preview
+
+      - name: Verify that the development window opens
+        if: github.head_ref == 'dev/1.7-stl-orca-preview'
+        shell: pwsh
+        run: |
+          $app = Start-Process ./preview/B3D.SmartPrint.exe -PassThru
+          try {
+            for ($i = 0; $i -lt 60; $i++) {
+              Start-Sleep -Milliseconds 500
+              $app.Refresh()
+              if ($app.HasExited) { throw 'Application stopped during startup' }
+              if ($app.MainWindowTitle -like 'B3D SmartPrint Studio*') { break }
+            }
+            if ($app.MainWindowTitle -notlike 'B3D SmartPrint Studio*') { throw 'Main window not detected' }
+            $app.MainWindowTitle
+          } finally {
+            if (!$app.HasExited) { $app.Kill() }
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: github.head_ref == 'dev/1.7-stl-orca-preview'
+        with:
+          name: B3D-SmartPrint-1.7-DEV-win-x64
+          path: preview/
+          if-no-files-found: error
