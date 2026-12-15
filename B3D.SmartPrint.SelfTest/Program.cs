@@ -219,3 +219,26 @@ var collapsed=B3D.SmartPrint.Modules.NativeSlicer.B3DLayerPathPlanner.Plan(small
     firstPassSettings with {LineWidthMm=0.5,WallCount=5,SolidLineSpacingMm=0.5});
 Check(collapsed.Paths.Count(x=>x.Role==B3D.SmartPrint.Modules.NativeSlicer.B3DPathRole.InnerWall)==0,
     "Native preview: collapsed tiny inner walls are refused");
+
+var jobRoot = Directory.CreateTempSubdirectory("b3d_test_").FullName;
+try
+{
+    var job = Directory.CreateDirectory(Path.Combine(jobRoot, "job")).FullName;
+    File.WriteAllText(Path.Combine(jobRoot, "old.gcode"), "G90");
+    File.WriteAllText(Path.Combine(job, "empty.gcode"), "");
+    File.WriteAllText(Path.Combine(job, "project.3mf"), "project");
+    try { OrcaCliBridge.CollectOutput(job, 0, "test"); throw new Exception("Missing output accepted"); }
+    catch (InvalidDataException) { Check(true, "Orca: ignore stale, empty and project files"); }
+    File.WriteAllText(Path.Combine(job, "part.GCODE"), "G90");
+    File.WriteAllText(Path.Combine(job, "plate.gcode.3mf"), "fixture");
+    var outputs = OrcaCliBridge.CollectOutput(job, 0, "ok");
+    Check(outputs.GcodeFiles.Count == 1 && outputs.ThreeMfFiles.Count == 1, "Orca: classify output names");
+    var failedJob = OrcaCliBridge.CollectOutput(job, 2, "error");
+    Check(failedJob.ExitCode == 2 && failedJob.GcodeFiles.Count + failedJob.ThreeMfFiles.Count == 0, "Orca: discard partial output");
+    var sample = Path.Combine(jobRoot, "cube.stl");
+    StlEngine.SaveBinary(cube, sample);
+    var previewStack = B3DSliceEngine.Slice(StlEngine.Load(sample), 0.2);
+    Check(previewStack.Layers.Count == 50 && previewStack.Layers.All(l => l.ClosedContours.Count == 1), "STL roundtrip: 50 closed sections");
+}
+finally { Directory.Delete(jobRoot, true); }
+Console.WriteLine($"Completed {success} checks.");
