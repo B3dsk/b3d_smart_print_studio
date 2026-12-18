@@ -25,6 +25,7 @@ public partial class MainWindow
         var h=NpPrinter.SelectedIndex==2;var b=NpPrinter.SelectedIndex>0;
         PrintBedX.Text=b?(h?"340":"256"):"200";PrintBedY.Text=b?(h?"320":"256"):"200";PrintMaxZ.Text=b?(h?"340":"256"):"200";
         PrintBedX.IsReadOnly=b;PrintBedY.IsReadOnly=b;PrintMaxZ.IsReadOnly=b;
+        if(ModelViewport is not null&&NonplanarViewport is not null&&PrintBedX is not null)ApplyPlate(sender,e);
     }
     void LoadBambuCarrier(object sender,RoutedEventArgs e)
     {

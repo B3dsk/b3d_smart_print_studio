@@ -68,6 +68,8 @@ try {
   Check(StlEngine.Load(Path.Combine(dir,"ascii.stl")).Count == 1,"ASCII STL import");
 } finally {Directory.Delete(dir,true);}
 
+ThreeMfRegression.Run(Check);
+
 // Prevent silent WPF startup failures after XAML files are moved into UI folders.
 var sourceRoot = new DirectoryInfo(AppContext.BaseDirectory);
 while (sourceRoot != null && !File.Exists(Path.Combine(sourceRoot.FullName, "B3D.SmartPrint", "App.xaml")))

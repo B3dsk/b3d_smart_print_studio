@@ -45,7 +45,7 @@ public partial class MainWindow
     void RestoreMeshReduction()
     {
         if(reductionSource is null||meshReductionCancellation is not null)return;
-        activeModel=reductionSource;reductionTarget=reductionSource.Count;reductionProgress=0;reductionMessage="Model pred redukciou bol obnovený.";
+        activeModel=reductionSource;transformBase=activeModel;ResetFields();reductionTarget=reductionSource.Count;reductionProgress=0;reductionMessage="Model pred redukciou bol obnovený.";
         applyingMeshReduction=true;try{UpdateModel();}finally{applyingMeshReduction=false;}
     }
     async void RunMeshReduction()
@@ -65,7 +65,7 @@ public partial class MainWindow
             var result=await Task.Run(()=>B3DMeshReducer.Reduce(source,target,cancellation.Token,progress),cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             if(nativeWindowClosed||!ReferenceEquals(reductionSource,source))return;
-            activeModel=result.Model;reductionProgress=100;
+            activeModel=result.Model;transformBase=activeModel;ResetFields();reductionProgress=100;
             reductionMessage=$"Hotovo: {result.OriginalCount:N0} → {result.Model.Count:N0}. Odobraté {result.OriginalCount-result.Model.Count:N0} ({100.0*(result.OriginalCount-result.Model.Count)/result.OriginalCount:0.###} %)."+
                 (result.TargetReached?"":" Ochrana povrchu zastavila redukciu pred zadaným cieľom.")+ $" Zmena plochy {result.AreaChangePercent:+0.###;-0.###;0} %"+
                 (result.VolumeChangePercent.HasValue?$", objemu {result.VolumeChangePercent.Value:+0.###;-0.###;0} %.":". Objem nebol vyhodnotený.");

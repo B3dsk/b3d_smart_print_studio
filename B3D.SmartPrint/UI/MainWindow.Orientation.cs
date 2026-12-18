@@ -60,7 +60,8 @@ public partial class MainWindow
     void ApplyOrientation(object sender, RoutedEventArgs e)
     {
         if (activeModel == null || Orientations.SelectedItem is not OrientationChoice choice) return;
-        activeModel = activeModel.Transform(Vector3.Zero, choice.Rotation, 1).OnBed();
+        activeModel = CenterOnBed(activeModel.Transform(Vector3.Zero, choice.Rotation, 1));
+        transformBase=activeModel;ResetFields();
         UpdateModel();
     }
 }

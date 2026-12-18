@@ -21,16 +21,30 @@ public partial class MainWindow : Window {
  string original="",current="",path="",lastSimulationHash="";SimResult? simulation;bool internalEdit=false;
  StlModel? importedModel, activeModel;
  Point dragOrigin;
+ MouseButton dragButton;
+ Vector3D modelPan;
+ Point3D? moveStart;
+ Vector3 dragDelta;
+ StlModel? transformBase;
+ double bedWidth=200,bedDepth=200;
+ readonly List<GeometryModel3D> partVisuals=new();
  double yaw=38, pitch=27, zoom=1;
  Vector3 center=Vector3.Zero;
  MeshGeometry3D? cachedMesh;
  Vector3 previewMin,previewMax;
  System.Threading.CancellationTokenSource? modelPreviewCancellation;
  static float ReadFloat(TextBox input){if(!float.TryParse(input.Text,NumberStyles.Float,CultureInfo.InvariantCulture,out var value)||!float.IsFinite(value))throw new InvalidOperationException("Neplatná číselná hodnota: "+input.Text);return value;}
- void OpenStl(object sender,RoutedEventArgs e){var d=new OpenFileDialog{Filter="STL model|*.stl"};if(d.ShowDialog()!=true)return;try{importedModel=StlEngine.Load(d.FileName);activeModel=importedModel;ModelName.Text=importedModel.Name;UpdateModel();}catch(Exception ex){MessageBox.Show(ex.Message,"STL import",MessageBoxButton.OK,MessageBoxImage.Warning);}}
- void TransformModel(object sender,RoutedEventArgs e){if(importedModel is null)return;try{activeModel=importedModel.Transform(new Vector3(ReadFloat(MoveX),ReadFloat(MoveY),ReadFloat(MoveZ)),new Vector3(ReadFloat(RotX),ReadFloat(RotY),ReadFloat(RotZ)),ReadFloat(ScaleModel));UpdateModel();}catch(Exception ex){MessageBox.Show(ex.Message,"Transformácia",MessageBoxButton.OK,MessageBoxImage.Warning);}}
- void ResetModel(object sender,RoutedEventArgs e){if(importedModel is null)return;activeModel=importedModel;foreach(var t in new[]{MoveX,MoveY,MoveZ,RotX,RotY,RotZ})t.Text="0";ScaleModel.Text="1";UpdateModel();}
- void PlaceOnBed(object sender,RoutedEventArgs e){if(activeModel is null)return;activeModel=activeModel.OnBed();UpdateModel();}
+ void ResetFields(){foreach(var t in new[]{MoveX,MoveY,MoveZ,RotX,RotY,RotZ})t.Text="0";ScaleModel.Text="1";}
+ StlModel CenterOnBed(StlModel m){var (min,max)=m.Bounds();return m.Transform(new Vector3((float)(bedWidth/2)-(min.X+max.X)/2,(float)(bedDepth/2)-(min.Y+max.Y)/2,-min.Z),Vector3.Zero,1);}
+ void LoadModel(string file){try{var loaded=Path.GetExtension(file).Equals(".3mf",StringComparison.OrdinalIgnoreCase)?ThreeMfEngine.Load(file):StlEngine.Load(file);importedModel=loaded;activeModel=Path.GetExtension(file).Equals(".stl",StringComparison.OrdinalIgnoreCase)?CenterOnBed(loaded):loaded;transformBase=activeModel;ResetFields();modelPan=new();zoom=1;UpdateModel();}catch(Exception ex){MessageBox.Show(ex.Message,"B3D Model Import",MessageBoxButton.OK,MessageBoxImage.Warning);}}
+ void OpenStl(object sender,RoutedEventArgs e){var d=new OpenFileDialog{Filter="Model STL / 3MF|*.stl;*.3mf"};if(d.ShowDialog()==true)LoadModel(d.FileName);}
+ void ModelDragOver(object sender,DragEventArgs e){e.Effects=e.Data.GetDataPresent(DataFormats.FileDrop)&&e.Data.GetData(DataFormats.FileDrop) is string[] f&&f.Length==1&&new[]{".stl",".3mf"}.Contains(Path.GetExtension(f[0]).ToLowerInvariant())?DragDropEffects.Copy:DragDropEffects.None;e.Handled=true;}
+ void ModelDrop(object sender,DragEventArgs e){if(e.Data.GetData(DataFormats.FileDrop) is string[] f&&f.Length==1&&new[]{".stl",".3mf"}.Contains(Path.GetExtension(f[0]).ToLowerInvariant()))LoadModel(f[0]);e.Handled=true;}
+ void TransformModel(object sender,RoutedEventArgs e){if(importedModel is null)return;try{var baseMesh=transformBase??importedModel;var (lo,hi)=baseMesh.Bounds();var pivot=(lo+hi)*.5f;activeModel=baseMesh.Transform(-pivot,Vector3.Zero,1).Transform(pivot+new Vector3(ReadFloat(MoveX),ReadFloat(MoveY),ReadFloat(MoveZ)),new Vector3(ReadFloat(RotX),ReadFloat(RotY),ReadFloat(RotZ)),ReadFloat(ScaleModel));UpdateModel();}catch(Exception ex){MessageBox.Show(ex.Message,"Transformácia",MessageBoxButton.OK,MessageBoxImage.Warning);}}
+ void ResetModel(object sender,RoutedEventArgs e){if(importedModel is null)return;activeModel=CenterOnBed(importedModel);transformBase=activeModel;ResetFields();UpdateModel();}
+ void PlaceOnBed(object sender,RoutedEventArgs e){if(activeModel is null)return;activeModel=activeModel.OnBed();transformBase=activeModel;ResetFields();UpdateModel();}
+ void CenterModel(object sender,RoutedEventArgs e){if(activeModel is null)return;activeModel=CenterOnBed(activeModel);transformBase=activeModel;ResetFields();modelPan=new();zoom=1;UpdateModel();}
+ void ApplyPlate(object sender,RoutedEventArgs e){try{var x=ReadFloat(PrintBedX);var y=ReadFloat(PrintBedY);if(x<20||y<20||x>2000||y>2000)throw new ArgumentException("Rozmery podložky 20–2000 mm.");bedWidth=x;bedDepth=y;AttachModelScenes();FitModel(sender,e);}catch(Exception ex){MessageBox.Show(ex.Message,"Podložka");}}
  async void PreviewSlices(object sender,RoutedEventArgs e)
  {
    if(activeModel is null) {MessageBox.Show("Najprv načítaj STL.","B3D Engine");return;}
@@ -57,12 +71,12 @@ public partial class MainWindow : Window {
    MeshInputChanged();
    var model=activeModel;var (min,max)=model.Bounds();previewMin=min;previewMax=max;center=(min+max)*0.5f;
    ModelName.Text=model.Name;NonplanarModelText.Text=model.Name;
-   ModelInfo.Text=$"{model.Count:N0} trojuholníkov\nRozmery: {max.X-min.X:0.##} × {max.Y-min.Y:0.##} × {max.Z-min.Z:0.##} mm";
+   ModelInfo.Text=$"{model.Count:N0} trojuholníkov\nRozmery: {max.X-min.X:0.##} × {max.Y-min.Y:0.##} × {max.Z-min.Z:0.##} mm\nMin: {min.X:0.##}, {min.Y:0.##}, {min.Z:0.##} mm";
    NonplanarInputInfo.Text=model.Name+" • "+ModelInfo.Text;
    if(model.Count>100_000)NonplanarInputInfo.Text+="\nCelý model sa zobrazí. Výpočet nonplanárnych dráh má samostatný limit 100 000 trojuholníkov; tento vstup ho prekračuje. Použi redukciu siete v ľavom paneli a tlačidlo Do 100 000.";
    NonplanarSummary.Text="Načítaný vstup je zobrazený nižšie. Nastav parametre a vypočítaj nonplanárne dráhy. Výsledné pohyby sa otvoria v prehrávači po výpočte.";
-   NonplanarIssues.Clear();NonplanarStage.Text="Vstup načítaný • pripravujem 3D povrch";zoom=1;cachedMesh=null;
-   ClearModelScenes();ModelViewLabel.Text=NonplanarViewLabel.Text="Pripravujem celý povrch modelu…";
+   NonplanarIssues.Clear();NonplanarStage.Text="Vstup načítaný • pripravujem 3D povrch";cachedMesh=null;
+   AttachModelScenes();ModelViewLabel.Text=NonplanarViewLabel.Text="Pripravujem celý povrch modelu…";
    DrawModel();
    try
    {
@@ -98,51 +112,98 @@ public partial class MainWindow : Window {
  }
  void AttachModelScenes()
  {
-   if(cachedMesh is null)return;
-   var group=new Model3DGroup();var brush=new SolidColorBrush(System.Windows.Media.Color.FromRgb(48,153,225));
-   var material=new DiffuseMaterial(brush);group.Children.Add(new GeometryModel3D(cachedMesh,material){BackMaterial=material});
-   double span=Math.Max(100,Math.Ceiling(Math.Max(previewMax.X-previewMin.X,previewMax.Y-previewMin.Y)/50.0)*50+40);
-   double step=Math.Max(10,Math.Ceiling(span/200/10)*10);
-   double x0=Math.Floor((center.X-span/2)/step)*step,y0=Math.Floor((center.Y-span/2)/step)*step;
-   double z0=Math.Min(0,previewMin.Z)-0.5;
+   if(ModelViewport is null||NonplanarViewport is null)return;
+   ClearModelScenes();partVisuals.Clear();
+   var plateMesh=new MeshGeometry3D{Positions=new Point3DCollection{new(0,0,-.5),new(bedWidth,0,-.5),new(bedWidth,bedDepth,-.5),new(0,bedDepth,-.5)},TriangleIndices=new Int32Collection{0,1,2,0,2,3}};
+   var plateMat=new DiffuseMaterial(new SolidColorBrush(System.Windows.Media.Color.FromRgb(65,83,101)));
    var gridMesh=new MeshGeometry3D();
    void LineGrid(double ax,double ay,double bx,double by,double width)
    {
-     int k=gridMesh.Positions.Count;double dx=bx-ax,dy=by-ay,len=Math.Sqrt(dx*dx+dy*dy);if(len<0.00001)return;
+     int k=gridMesh.Positions.Count;double dx=bx-ax,dy=by-ay,len=Math.Sqrt(dx*dx+dy*dy);
      double px=-dy/len*width/2,py=dx/len*width/2;
-     foreach(var pt in new[]{new Point3D(ax+px,ay+py,z0),new Point3D(ax-px,ay-py,z0),new Point3D(bx+px,by+py,z0),new Point3D(bx-px,by-py,z0)})gridMesh.Positions.Add(pt);
+     foreach(var pt in new[]{new Point3D(ax+px,ay+py,0),new Point3D(ax-px,ay-py,0),new Point3D(bx+px,by+py,0),new Point3D(bx-px,by-py,0)})gridMesh.Positions.Add(pt);
      foreach(int idx in new[]{0,1,2,2,1,3})gridMesh.TriangleIndices.Add(k+idx);
    }
-   int count=(int)Math.Ceiling(span/step);
-   for(int i=0;i<=count;i++){double x=x0+i*step,y=y0+i*step;LineGrid(x,y0,x,y0+span,0.15);LineGrid(x0,y,x0+span,y,0.15);}
-   var gridMaterial=new DiffuseMaterial(new SolidColorBrush(System.Windows.Media.Color.FromRgb(83,114,143)));
-   group.Children.Add(new GeometryModel3D(gridMesh,gridMaterial){BackMaterial=gridMaterial});group.Freeze();
-   ClearModelScenes();
-   foreach(var view in new[]{ModelViewport,NonplanarViewport})view.Children.Add(new ModelVisual3D{Content=group});
+   for(double x=0;x<bedWidth;x+=10)LineGrid(x,0,x,bedDepth,x%50==0?.55:.25);
+   for(double y=0;y<bedDepth;y+=10)LineGrid(0,y,bedWidth,y,y%50==0?.55:.25);
+   LineGrid(bedWidth,0,bedWidth,bedDepth,.65);LineGrid(0,bedDepth,bedWidth,bedDepth,.65);
+   var gridMat=new DiffuseMaterial(new SolidColorBrush(System.Windows.Media.Color.FromRgb(155,191,218)));
+   var partMat=new DiffuseMaterial(new SolidColorBrush(System.Windows.Media.Color.FromRgb(48,153,225)));
+   plateMesh.Freeze();gridMesh.Freeze();plateMat.Freeze();gridMat.Freeze();partMat.Freeze();
+   foreach(var view in new[]{ModelViewport,NonplanarViewport})
+   {
+     var group=new Model3DGroup();group.Children.Add(new GeometryModel3D(plateMesh,plateMat){BackMaterial=plateMat});
+     group.Children.Add(new GeometryModel3D(gridMesh,gridMat){BackMaterial=gridMat});
+     if(cachedMesh is not null){var part=new GeometryModel3D(cachedMesh,partMat){BackMaterial=partMat};partVisuals.Add(part);group.Children.Add(part);}
+     view.Children.Add(new ModelVisual3D{Content=group});
+   }
  }
  void DrawModel()
  {
-   if(activeModel is null)return;
-   double radius=Math.Max(1,(previewMax-previewMin).Length()/2),ya=yaw*Math.PI/180,pi=pitch*Math.PI/180;
+   if(ModelViewport is null||NonplanarViewport is null)return;
+   var min=Vector3.Zero;var max=new Vector3((float)bedWidth,(float)bedDepth,0);
+   if(activeModel is not null){min=Vector3.Min(min,previewMin);max=Vector3.Max(max,previewMax);}
+   var mid=(min+max)*.5f;var target=new Point3D(mid.X,mid.Y,mid.Z)+modelPan;
+   double radius=Math.Max(1,(max-min).Length()/2),ya=yaw*Math.PI/180,pi=pitch*Math.PI/180;
    foreach(var view in new[]{ModelViewport,NonplanarViewport})
    {
      if(view.Camera is not PerspectiveCamera camera)continue;
-     double aspect=view.ActualWidth/Math.Max(1,view.ActualHeight),hfov=camera.FieldOfView*Math.PI/180;
-     double vfov=2*Math.Atan(Math.Tan(hfov/2)/Math.Max(.05,aspect));
+     double aspect=Math.Max(.05,view.ActualWidth/Math.Max(1,view.ActualHeight)),hfov=camera.FieldOfView*Math.PI/180;
+     double vfov=2*Math.Atan(Math.Tan(hfov/2)/aspect);
      double distance=radius/Math.Sin(Math.Min(hfov,vfov)/2)*1.12*zoom;
-     var position=new Point3D(center.X+distance*Math.Cos(pi)*Math.Cos(ya),center.Y+distance*Math.Cos(pi)*Math.Sin(ya),center.Z+distance*Math.Sin(pi));
-     camera.Position=position;camera.LookDirection=new Vector3D(center.X-position.X,center.Y-position.Y,center.Z-position.Z);camera.UpDirection=new Vector3D(0,0,1);
-     camera.NearPlaneDistance=Math.Max(.001,distance/10000);camera.FarPlaneDistance=distance+radius*4+1000;
+     var position=target+new Vector3D(distance*Math.Cos(pi)*Math.Cos(ya),distance*Math.Cos(pi)*Math.Sin(ya),distance*Math.Sin(pi));
+     camera.Position=position;camera.LookDirection=target-position;camera.UpDirection=new Vector3D(0,0,1);
+     camera.NearPlaneDistance=Math.Max(.001,distance/10000);camera.FarPlaneDistance=distance+radius*8+3000;
    }
  }
  void ModelViewportSizeChanged(object sender,SizeChangedEventArgs e)=>DrawModel();
- void ModelMouseUp(object sender,MouseButtonEventArgs e) { if(sender is Viewport3D view&&view.IsMouseCaptured)view.ReleaseMouseCapture(); }
- void FitModel(object sender,RoutedEventArgs e) {zoom=1;DrawModel();}
- void TopModel(object sender,RoutedEventArgs e) {yaw=45;pitch=85;DrawModel();}
+ void FitModel(object sender,RoutedEventArgs e){zoom=1;modelPan=new();DrawModel();}
+ void TopModel(object sender,RoutedEventArgs e){yaw=0;pitch=89;FitModel(sender,e);}
+ void IsoModel(object sender,RoutedEventArgs e){yaw=45;pitch=35;FitModel(sender,e);}
+ Viewport3D ViewFor(object sender)=>ReferenceEquals(sender,ModelSurface)?ModelViewport:NonplanarViewport;
+ Point3D? OnXY(Viewport3D view,Point mouse,double z)
+ {
+   if(view.Camera is not PerspectiveCamera camera||view.ActualWidth<1||view.ActualHeight<1)return null;
+   var forward=camera.LookDirection;forward.Normalize();var right=Vector3D.CrossProduct(forward,camera.UpDirection);right.Normalize();var up=Vector3D.CrossProduct(right,forward);
+   double ratio=2*Math.Tan(camera.FieldOfView*Math.PI/360)/view.ActualWidth;
+   var ray=forward+right*((mouse.X-view.ActualWidth/2)*ratio)-up*((mouse.Y-view.ActualHeight/2)*ratio);
+   if(Math.Abs(ray.Z)<1e-8)return null;double t=(z-camera.Position.Z)/ray.Z;
+   return t>0?camera.Position+t*ray:null;
+ }
+ void ModelMouseDown(object sender,MouseButtonEventArgs e)
+ {
+   if(sender is not UIElement surface||e.ChangedButton is not (MouseButton.Left or MouseButton.Middle or MouseButton.Right))return;
+   var view=ViewFor(sender);
+   if(view==ModelViewport&&e.ChangedButton==MouseButton.Left&&Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)){PickProtectedPoint(e);e.Handled=true;return;}
+   dragOrigin=e.GetPosition(view);dragButton=e.ChangedButton;moveStart=null;dragDelta=Vector3.Zero;
+   if(dragButton==MouseButton.Right){if(activeModel is null||cachedMesh is null)return;moveStart=OnXY(view,dragOrigin,previewMin.Z);if(moveStart is null)return;}
+   if(surface.CaptureMouse())e.Handled=true;
+ }
+ void ModelMouseMove(object sender,MouseEventArgs e)
+ {
+   if(sender is not UIElement surface||!surface.IsMouseCaptured)return;
+   var view=ViewFor(sender);var next=e.GetPosition(view);var delta=next-dragOrigin;
+   if(dragButton==MouseButton.Left){yaw+=delta.X*.45;pitch=Math.Clamp(pitch+delta.Y*.45,5,89);DrawModel();}
+   else if(dragButton==MouseButton.Middle&&view.Camera is PerspectiveCamera camera)
+   {var forward=camera.LookDirection;double dist=forward.Length;forward.Normalize();var right=Vector3D.CrossProduct(forward,camera.UpDirection);right.Normalize();var up=Vector3D.CrossProduct(right,forward);double scale=2*dist*Math.Tan(camera.FieldOfView*Math.PI/360)/Math.Max(1,view.ActualWidth);modelPan+=(-right*delta.X+up*delta.Y)*scale;DrawModel();}
+   else if(moveStart is Point3D start&&OnXY(view,next,previewMin.Z) is Point3D end)
+   {var d=end-start;dragDelta=new((float)d.X,(float)d.Y,0);foreach(var part in partVisuals)part.Transform=new TranslateTransform3D(d.X,d.Y,0);}
+   dragOrigin=next;e.Handled=true;
+ }
+ void ModelMouseUp(object sender,MouseButtonEventArgs e)
+ {
+   if(sender is not UIElement surface||!surface.IsMouseCaptured||e.ChangedButton!=dragButton)return;
+   surface.ReleaseMouseCapture();
+   if(dragButton==MouseButton.Right&&activeModel is not null&&dragDelta.LengthSquared()>1e-8)
+   {activeModel=activeModel.Transform(dragDelta,Vector3.Zero,1);transformBase=activeModel;ResetFields();UpdateModel();}
+   moveStart=null;dragDelta=Vector3.Zero;e.Handled=true;
+ }
+ void ModelLostCapture(object sender,MouseEventArgs e){foreach(var part in partVisuals)part.Transform=Transform3D.Identity;}
+ void ModelMouseWheel(object sender,MouseWheelEventArgs e){e.Handled=true;zoom=Math.Clamp(zoom*(e.Delta>0?.85:1.15),.08,30);DrawModel();}
  void MirrorX(object sender,RoutedEventArgs e) => MirrorModel('X');
  void MirrorY(object sender,RoutedEventArgs e) => MirrorModel('Y');
  void MirrorZ(object sender,RoutedEventArgs e) => MirrorModel('Z');
- void MirrorModel(char axis) { if(activeModel is null)return;activeModel=activeModel.MirrorAxis(axis);UpdateModel(); }
+ void MirrorModel(char axis) { if(activeModel is null)return;activeModel=activeModel.MirrorAxis(axis);transformBase=activeModel;ResetFields();UpdateModel(); }
  void SplitBodies(object sender,RoutedEventArgs e) {
    if(activeModel is null)return;
    try { var bodies=activeModel.SplitConnectedShells();
@@ -157,9 +218,6 @@ public partial class MainWindow : Window {
      Status.Text=$"Split Bodies: {bodies.Count} tiel exportovaných: {output}";
    }catch(Exception ex){MessageBox.Show(ex.Message,"Split Bodies",MessageBoxButton.OK,MessageBoxImage.Warning);}
  }
- void ModelMouseDown(object sender,MouseButtonEventArgs e){if(sender is not Viewport3D view||e.ChangedButton!=MouseButton.Left)return;if(view==ModelViewport && Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)){PickProtectedPoint(e);e.Handled=true;return;}dragOrigin=e.GetPosition(view);view.CaptureMouse();}
- void ModelMouseMove(object sender,MouseEventArgs e){if(sender is not Viewport3D view||!view.IsMouseCaptured)return;if(e.LeftButton!=MouseButtonState.Pressed){view.ReleaseMouseCapture();return;}var next=e.GetPosition(view);yaw+=(next.X-dragOrigin.X)*0.5;pitch=Math.Clamp(pitch+(next.Y-dragOrigin.Y)*0.5,-85,85);dragOrigin=next;DrawModel();}
- void ModelMouseWheel(object sender,MouseWheelEventArgs e){e.Handled=true;zoom=Math.Clamp(zoom*(e.Delta>0?0.85:1.15),0.1,20);DrawModel();}
  readonly LanguageCatalog language = new();
  void ChangeLanguage(object sender,SelectionChangedEventArgs e){
    if(!IsInitialized)return;
@@ -171,7 +229,7 @@ public partial class MainWindow : Window {
    SimulateButton.Content=language.Get("button.simulate");ExportButton.Content=language.Get("button.export");
    Status.Text=language.Get("status.lang");SavePreferences();
  }
- public MainWindow(){InitializeComponent();language.Load("sk"); LoadPreferences(); InitializeProfileTab(); InitializeMeshReduction();
+ public MainWindow(){InitializeComponent();language.Load("sk"); LoadPreferences(); InitializeProfileTab(); InitializeMeshReduction(); AttachModelScenes(); DrawModel();
     var defaultExe=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"OrcaSlicer","orca-slicer.exe");
     if(File.Exists(defaultExe))OrcaExe.Text=defaultExe;}
  void ChangeTheme(object sender,SelectionChangedEventArgs e){if(!IsInitialized)return;ApplyTheme(ThemeSelect.SelectedIndex);SavePreferences();}

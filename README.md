@@ -15,6 +15,10 @@ Spusť `SPUSTI_B3D_DEV.cmd`. Spúšťač vyberie úspešne zostavený DEV balík
 
 Softvérová skúška s OrcaSlicerom 2.5.4 používa uzavretý diel s priechodným otvorom. Overuje naslicovanie, extrúzie, identitu stroja a zhodu G-kódu podložky v balíku s textovým exportom. Overené kombinácie (0,4 mm tryska, predvolený proces a filament): Bambu Lab P1S, H2S, Prusa CORE One, Creality Ender-3 V3 KE, Qidi X-Plus 3 a Voron 2.4 350. Skúška prebehla cez B3D CLI bridge s Linux verziou Orca 2.5.4. Katalóg načítal 1 201 konfigurácií strojov a trysiek. Prítomnosť profilu v katalógu sama nepotvrdzuje naslicovanie ani fyzickú tlač.
 
+## Pracovná plocha a import
+STL sa pri importe vycentruje na podložke Z=0; 3MF zachováva umiestnenie tlačiteľných položiek z build sekcie. Import podporuje interné odkazy 3MF Production na ďalšie .model súbory vrátane vnorených komponentov a ich transformácií. Farby, nastavenia slicera a viacmateriálové priradenia sa neprenášajú.
+V oboch 3D náhľadoch ľavé tlačidlo otáča kameru, pravé presúva celý aktuálny model v XY, stredné posúva kameru, koliesko približuje. Fit zobrazí model aj podložku. Rozmery podložky nastav v B3D Slicer; sú zhodné s hranicami X/Y profilu pri nulovom dodatočnom posune exportu.
+
 ## Vlastné jadro B3D Slicer (DEV)
 
 1. Otvor STL, polož model na Z=0 a vyber kartu **B3D Slicer • vlastné jadro**.
