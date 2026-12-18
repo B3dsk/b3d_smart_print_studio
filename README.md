@@ -31,12 +31,20 @@ Spúšťač kontroluje SHA-256 podľa vydania `dev` na GitHube. Nové EXE sťahu
 
 **Porovnať čas a spotrebu** vypočíta dráhy pre 0,12, 0,20 a 0,28 mm. Vyber riadok a stlač **Rozrezať na vrstvy**. Najkratší čas hodnotí len pohyby. Pri výbere skontroluj aj varovania a požadovaný detail.
 
+V okne porovnania zadaj hustotu v g/cm³, cenu filamentu v €/kg a prevádzku v €/h. Predvolené hodnoty sú ilustračné. Odhad nezahŕňa ohrev a zrýchľovanie.
+
 **Aktualizácie** v hornej lište skontrolujú nové vydanie. Pred potvrdením reštartu ulož model. Aplikácia používa zabudovaný spúšťač s kontrolou SHA-256 a aktualizuje kópiu v miestnom priečinku B3D.
+
+## Podpery a nonplanar
+
+- Šípkou vedľa **Ukážka** vyber **Previs**, zapni **Podpery z podložky** a zvoľ **Rozrezať na vrstvy**. V náhľade môžeš filtrovať fialové podpery a zlaté kontaktné dráhy. Zmenou rozstupu ovplyvníš hustotu mriežky. Stĺpce musia mať voľnú cestu k podložke.
+- Vyber **Zakrivená strecha** a **Porovnať rovinné a nonplanar**. Pri rovnakom nastavení sa prepočítajú rovinné vrstvy, zakrivený povrch a režim na zmenšenie previsu. Plocha bez opory je geometrický súčet cez vrstvy pred pridaním podpier. Nulový posun Z znamená rovinný výsledok. Klikni na variant a vypočítaj vrstvy.
+- Pri kombinácii s nonplanar sa podpery mapujú do rovnakého zakriveného priestoru ako model. Medzera je jedna miestna vrstva. Oddeliteľnosť a mosty zatiaľ neboli overené.
 
 ## Export a kontrola
 
 - **Nastavenia exportu** otvoria časť **Hotend a export G-code**. Predvolené údaje sú príklad. Zadaj parametre svojho stroja, materiálu a skutočné rozmery hotendu. Potvrď iba overené hodnoty a zopakuj výpočet. Pod **Výsledky kontrol** nájdeš dôvody prípadného zamietnutia.
-- Natívne **Exportovať G-code…** je experimentálne. Vyžaduje plnú výplň a úspešné kontroly. Riedka výplň je dostupná na náhľad. Program vyhodnocuje riziko previsov, podpery sám negeneruje.
+- Natívne **Exportovať G-code…** je experimentálne. Vyžaduje plnú výplň a úspešné kontroly. Riedka výplň je dostupná na náhľad. Pri vygenerovaných podperách zostáva export zablokovaný.
 - Bambu P1S a H2S vyžadujú zodpovedajúcu referenčnú podložku z Bambu Studio. Pred použitím skontroluj aj štartovací a koncový kód referencie. Náhľad B3D ich nezobrazuje.
 - Na karte **Kontrola G-code** môžeš preskúmať aj externý súbor. Zobrazenie dráh nenahrádza kontrolu kompatibility firmvéru ani fyzickú skúšku.
 - Všetky vrstvy a dráhy počíta vlastné jadro B3D. Karta **Profily tlače** podporuje import a kontrolu profilov. Pri použití procesu v B3D skontroluj osobitne stroj, teploty a materiál.

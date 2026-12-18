@@ -266,13 +266,14 @@
          <Border Style="{StaticResource Divider}"/>
          <TextBlock Text="Vrstvy a výplň" Style="{StaticResource Heading}"/>
          <ComboBox x:Name="NpObjective" SelectedIndex="0">
-          <ComboBoxItem Content="Rovinné vrstvy"/><ComboBoxItem Content="Zakrivený horný povrch"/><ComboBoxItem Content="Zakrivenie pre menší previs"/>
+          <ComboBoxItem Content="Rovinné vrstvy"/><ComboBoxItem Content="Nonplanar • horný povrch"/><ComboBoxItem Content="Nonplanar • menší previs"/>
          </ComboBox>
          <UniformGrid Columns="3">
           <Button Content="Detail" Tag="0.12" Click="SetQuality" ToolTip="Vrstva 0,12 mm"/>
           <Button Content="Bežná" Tag="0.2" Click="SetQuality" ToolTip="Vrstva 0,20 mm"/>
           <Button Content="Rýchla" Tag="0.28" Click="SetQuality" ToolTip="Vrstva 0,28 mm"/>
          </UniformGrid>
+         <Button x:Name="CompareModes" Content="Porovnať rovinné a nonplanar" Click="RunNonplanar" Background="#37528B"/>
          <Button x:Name="CompareLayers" Content="Porovnať čas a spotrebu" Background="#11685E" Click="RunNonplanar"/>
          <TextBlock Text="Výška vrstvy / šírka stopy (mm)" Style="{StaticResource Caption}"/>
          <UniformGrid Columns="2"><TextBox x:Name="NpLayer" AutomationProperties.Name="Výška vrstvy" Text="0,2"/><TextBox x:Name="NpWidth" AutomationProperties.Name="Šírka stopy" Text="0,42"/></UniformGrid>
@@ -282,6 +283,12 @@
          <StackPanel x:Name="SparseOptions" Visibility="Collapsed">
           <TextBlock Text="Riedka výplň (%) • iba náhľad" Foreground="#FFC16E"/>
           <TextBox x:Name="NpDensity" AutomationProperties.Name="Hustota výplne" Text="20"/>
+         </StackPanel>
+         <CheckBox x:Name="BedSupports" Content="Podpery z podložky • náhľad"/>
+         <StackPanel x:Name="SupportSettings" Visibility="Collapsed">
+          <TextBlock Text="Uhol od vodorovnej roviny (°) / rozstup (mm)"/>
+          <UniformGrid Columns="2"><TextBox x:Name="SupportAngle" Text="45" AutomationProperties.Name="Uhol previsu"/><TextBox x:Name="SupportPitch" Text="2,5" AutomationProperties.Name="Rozstup podpier"/></UniformGrid>
+          <TextBlock Text="Striedavá mriežka • 2 kontaktné vrstvy • 1 vrstva medzery" Foreground="#F6C486"/>
          </StackPanel>
          <Expander Header="Zakrivené vrstvy" x:Name="CurveOptions" Visibility="Collapsed">
           <StackPanel>

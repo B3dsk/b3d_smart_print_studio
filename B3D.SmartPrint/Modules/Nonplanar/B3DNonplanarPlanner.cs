@@ -20,7 +20,7 @@ public sealed record B3DNonplanarSettings(double LayerHeightMm=0.15,double LineW
     double NozzleTipRadiusMm=0.25,double NozzleBodyRadiusMm=5,
     double NozzleBodyStartHeightMm=0.1,double NozzleBodyTopHeightMm=8,
     bool NozzleDimensionsVerified=false,bool ConformalTop=false,bool SolidInfill=false,
-    int WallCount=2,int BottomLayers=3,int TopLayers=3,double InfillPercent=100.0/6)
+    int WallCount=2,int BottomLayers=3,int TopLayers=3,double InfillPercent=100.0/6, bool BedSupports=false, double SupportPitch=2.5)
 {
     public void Validate()
     {
@@ -203,7 +203,19 @@ public static class B3DNonplanarPlanner
         progress?.Report("Výpočet extrúzie a rýchlosti");
         var output=new List<B3DNonplanarPath>();int pointCount=0;double minLayer=double.PositiveInfinity,maxLayer=0;
         double filamentArea=Math.PI*settings.FilamentDiameterMm*settings.FilamentDiameterMm/4;
-        foreach(var path in planar.Paths)
+        IEnumerable<B3DLayerPath> ordered = planar.Paths;
+        if (settings.BedSupports)
+        {
+            progress?.Report("Podpery z podložky a kontaktné vrstvy");
+            var supports = B3DBedSupports.Plan(layers, settings.LineWidthMm, settings.OverhangDegrees, settings.SupportPitch, token);
+            if (supports.Count > 0)
+            {
+                Issue("SUPPORT_PREVIEW","Podpery s jednou voľnou vrstvou sú skúšobné. Export vyžaduje overenie mostov a oddeliteľnosti.");
+                ordered = supports.Concat(planar.Paths).OrderBy(p => p.LayerIndex);
+            }
+            else Issue("NO_SUPPORT_COLUMNS","Nevznikli podpery dostupné priamo z podložky.",false);
+        }
+        foreach(var path in ordered)
         {
             token.ThrowIfCancellationRequested();var layer=layers.Layers[path.LayerIndex];
             double flatZ=layer.PrintZ,flatBottom=flatZ-layer.ThicknessMm;

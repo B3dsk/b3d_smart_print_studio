@@ -103,13 +103,16 @@ public partial class MainWindow
         using var cts=new CancellationTokenSource();bool finished=false;
         try
         {
+            bool compareModes = sender == CompareModes;
             var settings=new B3DNonplanarSettings(LayerHeightMm:N(NpLayer),LineWidthMm:N(NpWidth),
-                MaximumOffsetMm:NpObjective.SelectedIndex==0?0:N(NpOffset),TransitionHeightMm:NpObjective.SelectedIndex==0?4:N(NpTransition),MaximumSlopeDegrees:NpObjective.SelectedIndex==0?12:N(NpSlope),
+                MaximumOffsetMm:NpObjective.SelectedIndex==0 && !compareModes ?0:N(NpOffset),TransitionHeightMm:NpObjective.SelectedIndex==0 && !compareModes ?4:N(NpTransition),MaximumSlopeDegrees:NpObjective.SelectedIndex==0 && !compareModes ?12:N(NpSlope),
                 FilamentDiameterMm:N(NpFilament),PrintSpeedMmPerSecond:N(NpFeed),MaxFlowMm3PerSecond:N(NpFlow),
                 MaximumZSpeedMmPerSecond:N(NpZSpeed),GridSize:9,NozzleTipRadiusMm:N(NpTipRadius),
                 NozzleBodyRadiusMm:N(NpBodyRadius),NozzleBodyStartHeightMm:N(NpBodyStart),
                 NozzleBodyTopHeightMm:N(NpBodyTop),NozzleDimensionsVerified:NpMeasured.IsChecked==true,
                 ConformalTop:NpObjective.SelectedIndex==1,SolidInfill:NpSolidPrint.IsChecked==true,
+                BedSupports:BedSupports.IsChecked==true, SupportPitch:BedSupports.IsChecked==true?N(SupportPitch):2.5,
+                OverhangDegrees:BedSupports.IsChecked==true?N(SupportAngle):45,
                 WallCount:WholeNumber(NpWalls),BottomLayers:WholeNumber(NpBottom),
                 TopLayers:WholeNumber(NpTop),InfillPercent:NpSolidPrint.IsChecked==true?100:N(NpDensity));
             settings.Validate();
@@ -140,16 +143,16 @@ public partial class MainWindow
                 if(finished||nativeWindowClosed||cts.IsCancellationRequested)return;
                 NonplanarStage.Text=message;Status.Text="B3D Slicer: "+message;
             });
-            if (sender == CompareLayers)
+            if (sender == CompareLayers || compareModes)
             {
-                var options = await Task.Run(() => ComparePlans(source, settings, printProfile, cts.Token), cts.Token);
+                var options = await Task.Run(() => ComparePlans(source, settings, printProfile, cts.Token, compareModes), cts.Token);
                 cts.Token.ThrowIfCancellationRequested();
                 finished = true;
                 NonplanarStage.Text = Status.Text = "Porovnanie dokončené.";
                 if (!nativeWindowClosed)
                 {
                     npCancellation = null;
-                    ChoosePlan(options);
+                    ChoosePlan(options,settings.FilamentDiameterMm);
                 }
                 return;
             }
@@ -167,6 +170,11 @@ public partial class MainWindow
             if(nativeWindowClosed)return;
             latestNonplanar=result;latestPrintJob=printJob;NonplanarReportButton.IsEnabled=true;
             NonplanarSummary.Text=$"{result.LayerCount} vrstiev • {result.Paths.Count:N0} dráh\n{printJob.Seconds/60:0.0} min pohybov • export: {(printJob.ExportAllowed?"povolený":"blokovaný")}";
+            var supportPaths = result.Paths.Where(p => p.Role is Modules.NativeSlicer.B3DPathRole.Support or Modules.NativeSlicer.B3DPathRole.Interface).ToArray();
+            if (settings.BedSupports)
+                NonplanarSummary.Text += $"\nPodpery {supportPaths.Length} dráh • {supportPaths.Sum(p => p.FilamentMm)/1000:0.000} m";
+            if (settings.MaximumOffsetMm > 0)
+                NonplanarSummary.Text += $"\nZakrivenie Z {result.Field.MaximumOffsetMm:0.###} mm";
             var messages = printJob.Issues.OrderByDescending(i => i.Blocking)
                 .Select(i => (i.Blocking ? "• " : "Info  ") + i.Message);
             var metrics = $"Hrúbka vrstvy {result.MinimumLayerMm:0.###}–{result.MaximumLayerMm:0.###} mm\n" +

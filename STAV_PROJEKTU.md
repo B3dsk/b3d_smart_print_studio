@@ -10,7 +10,7 @@ Vývojová verzia pre Windows x64. Je určená na skúšanie prípravy modelov, 
 | Podložka | Viac súborov sa načíta naraz ako jedna zostava. Novým otvorením sa aktuálna zostava nahradí. Úpravy sa týkajú celej zostavy. Zmeny si môžeš uložiť ako nový STL. |
 | Sieť | Pracovná plocha prijíma najviac 2 milióny trojuholníkov. Na plný natívny výpočet platí limit 100 000 trojuholníkov. Pri väčšom modeli skús redukciu siete a skontroluj odchýlku. Neuzavretá sieť môže vyžadovať opravu v zdrojovom programe. |
 | Rezanie | Rovinné a experimentálne zakrivené vrstvy, steny, výplň a náhľad pohybov. Platí limit 5 000 vrstiev, 500 000 bodov dráh a milión pohybov. Výpočet môže skončiť aj skôr pri prekročení limitu zložitosti alebo neplatnej geometrii. |
-| Podpery | Analýza orientácie, dutín a plôch bez opory. Natívne generovanie podpier a overená tlač mostov zatiaľ chýbajú. |
+| Podpery | Analýza orientácie, dutín a plôch bez opory. Natívna mriežka z podložky s dvomi kontaktnými vrstvami je dostupná na náhľad. Export podpier a overená tlač mostov zatiaľ chýbajú. |
 | Natívny výstup | Obmedzený experimentálny G-code s relatívnou extrúziou pre Marlin XYZ, prípadne s referenčnou podložkou pre podporované stroje Bambu. Export riedkej výplne je zablokovaný. Úspešná kontrola nezaručuje bezpečnosť štartovacích príkazov, presnosť mechaniky ani kvalitu výtlačku. |
 | Kontrola externého G-code | Prehliadač lineárnych pohybov G0/G1. Pri oblúkoch a nepodporovaných príkazoch môže byť náhľad neúplný. Úprava kódu ani riadenie tlačiarne nie sú súčasťou prehliadača. |
 | Externé nástroje | B3D reže samostatne. Z iných slicerov možno importovať profily. Import profilu nezaručuje kompatibilitu so strojom. |

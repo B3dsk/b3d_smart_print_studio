@@ -61,6 +61,21 @@ public partial class MainWindow
             preview.CurrentLayer = 1;
             Check(preview.CurrentMove < move, "Layer change did not seek");
 
+            OpenSample(examples.Single(i => i.Tag.ToString()!.StartsWith("04_")), new RoutedEventArgs());
+            BedSupports.IsChecked = true;
+            await Slice();
+            Check(latestPrintJob!.Issues.Any(i => i.Code == "SUPPORT_PREVIEW") && !latestPrintJob.ExportAllowed, "Missing support preview");
+            await Render("supports");
+            BedSupports.IsChecked = false;
+            OpenSample(examples.Single(i => i.Tag.ToString()!.StartsWith("05_")), new RoutedEventArgs());
+            NpObjective.SelectedIndex = 1;
+            NpOffset.Text = "1";
+            await Slice();
+            Check(latestNonplanar!.Field.MaximumOffsetMm > 0, "Roof remained planar");
+            var modes = ComparePlans(activeModel!, latestNonplanar.Settings!, latestPrintJob!.Profile, CancellationToken.None, true);
+            Check(modes[0].Offset == 0 && modes[1].Offset > 0 && modes.All(m => m.Layers > 0), "Nonplanar comparison failed");
+            await Render("roof");
+            NpObjective.SelectedIndex = 0;
             OpenSample(this, new RoutedEventArgs());
             ScaleModel.Text = "50";
             TransformModel(this, new RoutedEventArgs());
@@ -93,7 +108,7 @@ public partial class MainWindow
             Check(Viewer.MoveCount > 0, "Empty G-code viewer");
             await Render("gcode");
             File.Delete(file);
-            File.WriteAllText(receipt, $"PASS: 3 quality plans, embedded updater, 5 embedded models, STL, mesh, layer navigation, scale, undo, 100 layers, {moves.Count} replayed moves, stale job invalidation, invalid fields, G-code viewer.");
+            File.WriteAllText(receipt, $"PASS: support preview, nonplanar roof, 3 modes, 3 quality plans, embedded updater, 5 embedded models, STL, mesh, layer navigation, scale, undo, 100 layers, {moves.Count} replayed moves, stale job invalidation, invalid fields, G-code viewer.");
             Application.Current.Shutdown(0);
         }
         catch (Exception ex)

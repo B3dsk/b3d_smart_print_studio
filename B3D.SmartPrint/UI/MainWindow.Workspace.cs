@@ -23,7 +23,7 @@ public partial class MainWindow
         DrawModel();
 
         var hotend = new[] { NpTipRadius, NpBodyRadius, NpBodyStart, NpBodyTop };
-        foreach (var box in new[] { NpLayer, NpWidth, NpWalls, NpBottom, NpTop, NpDensity, NpOffset,
+        foreach (var box in new[] { NpLayer, NpWidth, SupportPitch, SupportAngle, NpWalls, NpBottom, NpTop, NpDensity, NpOffset,
             NpTransition, NpSlope, NpFilament, NpFeed, NpFlow, NpZSpeed, PrintBedX, PrintBedY, PrintMaxZ,
             PrintOffsetX, PrintOffsetY, PrintNozzleTemp, PrintBedTemp, PrintRetract, PrintRetractSpeed,
             PrintClearance, PrintFan }.Concat(hotend))
@@ -36,7 +36,7 @@ public partial class MainWindow
                 SettingsChanged();
             };
         }
-        foreach (var box in new[] { NpSolidPrint, NpMeasured, PrintConfirmed, BambuSameModel })
+        foreach (var box in new[] { BedSupports, NpSolidPrint, NpMeasured, PrintConfirmed, BambuSameModel })
         {
             box.Checked += (_, _) => SettingsChanged();
             box.Unchecked += (_, _) => SettingsChanged();
@@ -86,12 +86,13 @@ public partial class MainWindow
         bool ready = activeModel != null && !loading;
         bool free = npCancellation == null && nativePreviewCancellation == null && meshReductionCancellation == null;
         bool validBed = BedValue(PrintMaxZ, 10, out var height) && BedValue(PrintBedX, 20, out _) && BedValue(PrintBedY, 20, out _);
-        CompareLayers.IsEnabled = WorkspaceSlice.IsEnabled = ready && free && validBed;
+        CompareModes.IsEnabled = CompareLayers.IsEnabled = WorkspaceSlice.IsEnabled = ready && free && validBed;
         NativePreviewButton.IsEnabled = ready && free;
         ModelActions.IsEnabled = ready;
         OpenStlButton.IsEnabled = !loading;
         UndoButton.IsEnabled = !loading && undo.Count > 0;
         RedoButton.IsEnabled = !loading && redo.Count > 0;
+        SupportSettings.Visibility = BedSupports.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         SparseOptions.Visibility = NpSolidPrint.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
         CurveOptions.Visibility = NpObjective.SelectedIndex == 0 ? Visibility.Collapsed : Visibility.Visible;
         BedWarning.Text = !validBed ? "Rozmery X a Y musia byť 20 až 2 000 mm, Z 10 až 2 000 mm." :

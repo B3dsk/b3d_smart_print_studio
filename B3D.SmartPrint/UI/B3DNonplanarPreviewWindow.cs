@@ -263,9 +263,9 @@ public sealed class B3DPrintPreview : UserControl
     {
         public static readonly (string Name, Brush Color)[] Roles = {
             ("Vonkajšia stena",Brushes.DeepSkyBlue), ("Vnútorná",Brushes.Turquoise),
-            ("Plná výplň",Brushes.Orange), ("Riedka",Brushes.LightGreen), ("Presuny",Brushes.LightSlateGray)
+            ("Plná výplň",Brushes.Orange), ("Riedka",Brushes.LightGreen), ("Podpery",Brushes.Orchid), ("Kontakt",Brushes.Gold), ("Presuny",Brushes.LightSlateGray)
         };
-        readonly bool[] shown = { true,true,true,true,false };
+        readonly bool[] shown = { true,true,true,true,true,true,false };
         readonly IReadOnlyList<B3DPrintMove> moves;
         readonly Rect3D bounds;
         DrawingGroup? previous;
@@ -385,7 +385,7 @@ public sealed class B3DPrintPreview : UserControl
             {
                 var m = moves[i];
                 if (m.Kind is B3DMotionKind.Retract or B3DMotionKind.Unretract) continue;
-                int key = m.Kind == B3DMotionKind.Travel ? 4 : (int)m.Role;
+                int key = m.Kind == B3DMotionKind.Travel ? Roles.Length-1 : (int)m.Role;
                 if ((uint)key >= shown.Length || !shown[key]) continue;
                 var context = contexts[key];
                 context.BeginFigure(project(m.From),false,false);
@@ -396,7 +396,7 @@ public sealed class B3DPrintPreview : UserControl
             {
                 contexts[i].Close();
                 paths[i].Freeze();
-                dc.DrawGeometry(null,new Pen(Roles[i].Color,i == 4 ? .8 : 1.6),paths[i]);
+                dc.DrawGeometry(null,new Pen(Roles[i].Color,i == Roles.Length-1 ? .8 : 1.6),paths[i]);
             }
             return segments;
         }

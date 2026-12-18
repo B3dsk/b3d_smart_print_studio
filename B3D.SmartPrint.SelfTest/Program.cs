@@ -1,3 +1,7 @@
+using B3D.SmartPrint.Modules.NativeSlicer;
+using B3D.SmartPrint.Modules.Nonplanar;
+using B3D.SmartPrint.Modules.Printing;
+using B3D.SmartPrint.Modules.Supports;
 using System;
 using System.IO;
 using System.Numerics;
@@ -308,6 +312,15 @@ MotionRegression.Run(Check);
 NonplanarRegression.Run(Check,cube);
 PrintRegression.Run(Check,cube);
 SupportAccessRegression.Run(Check,cube);
+SliceLayer StepLayer(int index, double extent) => new(index*.2+.1, Array.Empty<SliceSegment>(),
+    new[] {new SlicePoint[]{new(0,0),new(extent,0),new(extent,10),new(0,10),new(0,0)}},0,.2,(index+1)*.2);
+var ledge = new SliceStack(.2, Enumerable.Range(0,10).Select(i=>StepLayer(i,i<8?10:20)).ToArray(),Array.Empty<string>());
+var columns = B3DBedSupports.Plan(ledge,.42,45,2.5,default);
+Check(columns.Select(p=>p.LayerIndex).Distinct().SequenceEqual(Enumerable.Range(0,7)), "Supports reach bed with one empty layer");
+Check(columns.Where(p=>p.Role==B3DPathRole.Interface).Select(p=>p.LayerIndex).Distinct().SequenceEqual(new[]{5,6}), "Supports two contact layers");
+Check(columns.SelectMany(p=>p.Points).All(p=>p.X>10.45 && p.X<20), "Supports preserve side clearance");
+var closed = ledge with {Layers=ledge.Layers.Prepend(StepLayer(0,20)).ToArray()};
+Check(B3DBedSupports.Plan(closed,.42,45,2.5,default).Count==0, "Supports avoid unreachable cavities");
 BambuRegression.Run(Check);
 PreviewMeshRegression.Run(Check);
 MeshReductionRegression.Run(Check);
@@ -317,6 +330,13 @@ if(sourceRoot is not null)
     {
         var exampleModel=StlEngine.Load(example);
         Check(B3DMeshAnalysis.Analyze(exampleModel).IsWatertight,"Example watertight: "+Path.GetFileName(example));
+        if(Path.GetFileName(example).StartsWith("04_"))
+        {
+            var supported = B3DNonplanarPlanner.Plan(exampleModel,new(LayerHeightMm:.2,MaximumOffsetMm:0,BedSupports:true,SolidInfill:true,NozzleDimensionsVerified:true));
+            var supportJob = B3DPrintJobBuilder.Build(supported,new(ParametersConfirmed:true));
+            Check(supportJob.Moves.Any(m=>m.Role==B3DPathRole.Support && m.FilamentDelta>0), "Support extrusion reaches preview");
+            Check(!supportJob.ExportAllowed && supportJob.Issues.Any(i=>i.Code=="SUPPORT_PREVIEW"), "Unverified contacts cannot export");
+        }
         var examplePlan=B3D.SmartPrint.Modules.NativeSlicer.B3DLayerPathPlanner.Plan(B3DSliceEngine.Slice(exampleModel,0.2),firstPassSettings);
         Check(examplePlan.Paths.Count>0 && !examplePlan.Warnings.Any(w=>w.Contains("skipped")),"Example sliced: "+Path.GetFileName(example));
     }

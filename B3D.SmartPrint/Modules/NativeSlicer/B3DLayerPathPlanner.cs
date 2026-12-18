@@ -11,7 +11,7 @@ namespace B3D.SmartPrint.Modules.NativeSlicer;
 // B3D preview planner with Clipper2 polygon normalization and offsets.
 // Even-odd nesting defines holes independently of incoming mesh winding.
 // This module does not emit manufacturing G-code.
-public enum B3DPathRole { OuterWall, InnerWall, SolidInfill, SparseInfill }
+public enum B3DPathRole { OuterWall, InnerWall, SolidInfill, SparseInfill, Support, Interface }
 public sealed record B3DLayerPathSettings(
     double LineWidthMm, int WallCount, int BottomSolidLayers, int TopSolidLayers,
     double SparseLineSpacingMm, double SolidLineSpacingMm,
@@ -50,7 +50,7 @@ public static class B3DLayerPathPlanner
     const int Precision = 5;
     const int MaxPaths = 200_000;
 
-    static PathsD Normalize(SliceLayer layer, CancellationToken cancellation)
+    internal static PathsD Normalize(SliceLayer layer, CancellationToken cancellation)
     {
         var input = new PathsD();
         var totalVertices = 0;
@@ -92,7 +92,7 @@ public static class B3DLayerPathPlanner
         if (length>Eps) paths.Add(new(role,layer,z,points,length));
     }
 
-    static void AddWalls(List<B3DLayerPath> output, PathsD region,int layer,double z,B3DPathRole role)
+    internal static void AddWalls(List<B3DLayerPath> output, PathsD region,int layer,double z,B3DPathRole role)
     {
         foreach (var ring in region)
         {
@@ -103,7 +103,7 @@ public static class B3DLayerPathPlanner
         }
     }
 
-    static void Raster(List<B3DLayerPath> paths, PathsD region,int layer,double z,
+    internal static void Raster(List<B3DLayerPath> paths, PathsD region,int layer,double z,
         double spacing,double angle,B3DPathRole role,CancellationToken cancellation)
     {
         if (region.Count==0) return;
