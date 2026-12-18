@@ -49,6 +49,8 @@ public static class B3DInfillPlanner
                 warnings.Add($"Layer {layerIndex + 1}: open contours; infill skipped.");
                 continue;
             }
+            // Rotate coordinate space, intersect an infinite family of scanlines with all polygon
+            // edges, and pair sorted crossings using the even-odd fill rule (also handles holes).
             var angle = (settings.InfillAngleDegrees + (settings.AlternateAngle && layerIndex % 2 != 0 ? 90.0 : 0.0)) * Math.PI / 180.0;
             var cs = Math.Cos(angle); var sn = Math.Sin(angle);
             var edges = new List<(double Ax, double Ay, double Bx, double By)>();
@@ -75,6 +77,7 @@ public static class B3DInfillPlanner
                 var crossings = new List<double>();
                 foreach (var e in edges)
                 {
+                    // Half-open convention avoids double-counting polygon vertices.
                     if ((e.Ay <= y && e.By > y) || (e.By <= y && e.Ay > y))
                         crossings.Add(e.Ax + (y - e.Ay) * (e.Bx - e.Ax) / (e.By - e.Ay));
                 }
@@ -88,6 +91,7 @@ public static class B3DInfillPlanner
                 {
                     var x1 = crossings[i]; var x2 = crossings[i + 1];
                     if (x2 - x1 < 1e-6) continue;
+                    // Rotate back to model XY. These lines are deliberately not nozzle-offset.
                     var p1 = new PathPoint(x1 * cs - y * sn, x1 * sn + y * cs);
                     var p2 = new PathPoint(x2 * cs - y * sn, x2 * sn + y * cs);
                     lines.Add(new InfillLine(layerIndex, layer.Z, p1, p2, x2 - x1));
