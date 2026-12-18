@@ -15,13 +15,11 @@ The simplest development launch is:
 START_B3D.bat
 ```
 
-The launcher tries, in order:
+Download `START_B3D.bat` and double-click it on Windows. It downloads the most recently published development executable from GitHub and starts it; no source checkout, unpacking, or .NET installation is needed. Internet access is required at each launch. Close an existing instance before launching again so that Windows can replace the executable. If the download fails, the launcher reports the error instead of starting an older version.
 
-1. `publish-win-x64/B3D.SmartPrint.exe`
-2. an existing Release build
-3. a local build using the installed .NET SDK
+After changes reach `main`, GitHub Actions runs the build and self-tests, then publishes a standalone executable to the `dev` release. The launcher can only download it after that workflow succeeds. To build locally, use `Publish_Windows_EXE.bat`.
 
-Launcher diagnostics are written to `runtime/logs/launcher.log`.
+The downloaded executable is stored under `%LOCALAPPDATA%\B3D SmartPrint Studio`.
 
 ## Build and test
 
