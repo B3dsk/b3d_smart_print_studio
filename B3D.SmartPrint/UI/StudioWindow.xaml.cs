@@ -59,7 +59,12 @@ public partial class MainWindow : Window {
          if((i&4095)==0)cancellation.Token.ThrowIfCancellationRequested();
          var p=indexed.Positions[i];points[i]=new Point3D(p.X,p.Y,p.Z);
        }
-       var geometry=new MeshGeometry3D {Positions=new Point3DCollection(points),TriangleIndices=new Int32Collection(indexed.Indices)};
+       // WPF averages normals at shared vertices, producing streaks across flat CAD faces.
+       // Give each face its own vertices for normal-size meshes. Keep the compact index for huge ones.
+       var geometry = model.Count <= 200_000
+           ? new MeshGeometry3D { Positions = new Point3DCollection(indexed.Indices.Select(i => points[i])),
+               TriangleIndices = new Int32Collection(Enumerable.Range(0,indexed.Indices.Length)) }
+           : new MeshGeometry3D {Positions=new Point3DCollection(points),TriangleIndices=new Int32Collection(indexed.Indices)};
        geometry.Freeze();
        cancellation.Token.ThrowIfCancellationRequested();
        return (geometry, B3DMeshAnalysis.Analyze(model));

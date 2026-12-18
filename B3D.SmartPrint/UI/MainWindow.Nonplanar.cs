@@ -40,7 +40,7 @@ public partial class MainWindow
         SettingsChanged();
         try
         {
-            var loaded=B3DBambuCarrier.Load(dialog.FileName,NpPrinter.SelectedIndex==1?"P1S":"H2S");
+            var loaded=B3DBambuCarrier.Load(dialog.FileName,NpPrinter.SelectedIndex==1?"P1S":"H2S",NozzleMm);
             bambuCarrier=loaded;BambuSameModel.IsChecked=false;
             BambuCarrierText.Text=System.IO.Path.GetFileName(dialog.FileName)+$" • {loaded.Printer} • XY {loaded.Minimum.X:0.##},{loaded.Minimum.Y:0.##}–{loaded.Maximum.X:0.##},{loaded.Maximum.Y:0.##}";
             MessageBox.Show("Referencia načítaná. Nastav posun modelu X/Y na rovnaké umiestnenie ako v Bambu Studio. Znova vypočítaj dráhy.");
@@ -55,7 +55,7 @@ public partial class MainWindow
         try {System.IO.File.WriteAllText(dialog.FileName,System.Text.Json.JsonSerializer.Serialize(new {
             Nonplanar=System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(B3DNonplanarReport.ToJson(latestNonplanar)),
             PrintJob=latestPrintJob is null?null:new {latestPrintJob.Profile,latestPrintJob.ExportAllowed,latestPrintJob.Issues,MoveCount=latestPrintJob.Moves.Count,
-                GcodeSha256=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(latestPrintJob.Gcode))) }
+                GcodeSha256=latestPrintJob.Gcode.Length==0?null:Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(latestPrintJob.Gcode))) }
         },new System.Text.Json.JsonSerializerOptions{WriteIndented=true}));}
         catch(Exception ex){MessageBox.Show(ex.Message,"Report sa nepodarilo uložiť");}
     }
@@ -104,7 +104,12 @@ public partial class MainWindow
         try
         {
             bool compareModes = sender == CompareModes;
-            var settings=new B3DNonplanarSettings(LayerHeightMm:N(NpLayer),LineWidthMm:N(NpWidth),
+            var width = N(NpWidth);
+            if (width < NozzleMm*.8 || width > NozzleMm*1.6)
+                throw InvalidValue(NpWidth, $"zvoľ {NozzleMm*.8:0.###} až {NozzleMm*1.6:0.###} mm pre zvolenú trysku.");
+            var settings=new B3DNonplanarSettings(LayerHeightMm:N(NpLayer),LineWidthMm:width,
+                NozzleDiameterMm:NozzleMm, ExtrusionMultiplier:N(FlowRatio)/100,
+                MaximumNormalLayerMm:Math.Min(.8,Math.Min(width,NozzleMm)*.8),
                 MaximumOffsetMm:NpObjective.SelectedIndex==0 && !compareModes ?0:N(NpOffset),TransitionHeightMm:NpObjective.SelectedIndex==0 && !compareModes ?4:N(NpTransition),MaximumSlopeDegrees:NpObjective.SelectedIndex==0 && !compareModes ?12:N(NpSlope),
                 FilamentDiameterMm:N(NpFilament),PrintSpeedMmPerSecond:N(NpFeed),MaxFlowMm3PerSecond:N(NpFlow),
                 MaximumZSpeedMmPerSecond:N(NpZSpeed),GridSize:9,NozzleTipRadiusMm:N(NpTipRadius),
@@ -120,7 +125,7 @@ public partial class MainWindow
             settings.Validate();
             var printProfile=new B3DPrintProfile(BedX:N(PrintBedX),BedY:N(PrintBedY),MaxZ:N(PrintMaxZ),
                 OffsetX:N(PrintOffsetX),OffsetY:N(PrintOffsetY),NozzleTemperature:NpPrinter.SelectedIndex==0?N(PrintNozzleTemp):220,BedTemperature:NpPrinter.SelectedIndex==0?N(PrintBedTemp):60,
-                ZSpeed:N(NpZSpeed),Retraction:N(PrintRetract),RetractionSpeed:N(PrintRetractSpeed),
+                TravelSpeed:N(TravelFeed),ZSpeed:N(NpZSpeed),Retraction:N(PrintRetract),RetractionSpeed:N(PrintRetractSpeed),
                 TravelClearance:N(PrintClearance),ParametersConfirmed:PrintConfirmed.IsChecked==true,
                 FanPercent:WholeNumber(PrintFan));
             var carrier=NpPrinter.SelectedIndex>0?bambuCarrier:null;

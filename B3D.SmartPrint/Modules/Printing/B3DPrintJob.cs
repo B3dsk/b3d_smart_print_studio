@@ -67,7 +67,7 @@ public static class B3DPrintJobBuilder
         var cursor=profile.InitialPosition??new B3DPosition(0,0,0);double highest=0;bool printed=false;
         void Add(int layer,B3DMotionKind kind,B3DPosition target,double e,double speed,B3DPathRole role,double bottom=0)
         {
-            token.ThrowIfCancellationRequested();if(moves.Count>=1_000_000)throw new InvalidDataException("Print move budget exceeded.");
+            token.ThrowIfCancellationRequested();if(moves.Count>=2_500_000)throw new InvalidDataException("Viac než 2,5 milióna pohybov. Zvoľ hrubšiu vrstvu alebo redšiu výplň.");
             target=Round(target);e=Math.Round(e,8);if(kind==B3DMotionKind.Extrude&&e==0)kind=B3DMotionKind.Travel;speed=Math.Floor(speed*600)/600;
             double distance=kind is B3DMotionKind.Retract or B3DMotionKind.Unretract?Math.Abs(e):Distance(cursor,target);
             if(distance<1e-8)return;
@@ -83,7 +83,7 @@ public static class B3DPrintJobBuilder
         Add(-1,B3DMotionKind.Travel,new(0,0,2),0,Math.Min(profile.ZSpeed,settings.MaximumZSpeedMmPerSecond),B3DPathRole.SparseInfill);
         Add(-1,B3DMotionKind.Travel,new(2,5,2),0,profile.TravelSpeed,B3DPathRole.SparseInfill);
         Add(-1,B3DMotionKind.Travel,new(2,5,firstHeight),0,Math.Min(profile.ZSpeed,settings.MaximumZSpeedMmPerSecond),B3DPathRole.SparseInfill);
-        double bead=firstHeight*(width-firstHeight)+Math.PI*firstHeight*firstHeight/4;
+        double bead=(firstHeight*(width-firstHeight)+Math.PI*firstHeight*firstHeight/4)*settings.ExtrusionMultiplier;
         Add(-1,B3DMotionKind.Extrude,new(2,Math.Min(40,profile.BedY-2),firstHeight),
             (Math.Min(40,profile.BedY-2)-5)*bead/fa,Math.Min(15,settings.MaxFlowMm3PerSecond/bead),B3DPathRole.SparseInfill);
         highest=firstHeight;printed=true;
@@ -121,7 +121,7 @@ public static class B3DPrintJobBuilder
                 double gx=(result.Field.PhysicalZ(raw.X+eps,raw.Y,path.FlatTopZ)-result.Field.PhysicalZ(raw.X-eps,raw.Y,path.FlatTopZ))/(2*eps);
                 double gy=(result.Field.PhysicalZ(raw.X,raw.Y+eps,path.FlatTopZ)-result.Field.PhysicalZ(raw.X,raw.Y-eps,path.FlatTopZ))/(2*eps);
                 double normal=h/Math.Sqrt(1+gx*gx+gy*gy);
-                double area=normal*(width-normal)+Math.PI*normal*normal/4;
+                double area=(normal*(width-normal)+Math.PI*normal*normal/4)*settings.ExtrusionMultiplier;
                 if(area<=0||normal>width)throw new InvalidDataException("Invalid local bead cross-section.");
                 double speed=Math.Min(path.MinimumSpeedMmPerSecond,Math.Min(settings.PrintSpeedMmPerSecond,settings.MaxFlowMm3PerSecond/area));
                 double dz=Math.Abs(target.Z-cursor.Z);
@@ -142,6 +142,9 @@ public static class B3DPrintJobBuilder
         if(profile.OptimizeShortTravels&&validation.Any(i=>i.Code=="HOTEND_COLLISION"&&i.MoveIndex>=0&&moves[i.MoveIndex].Kind==B3DMotionKind.Travel))
             return Build(result,profile with {OptimizeShortTravels=false},token);
         issues.AddRange(validation);
+        // Avoid allocating two extra move lists and a large text buffer for blocked previews.
+        if (moves.Count > 250_000 && !profile.BambuBody && issues.Any(i=>i.Blocking))
+            return new(moves,profile,issues,string.Empty,result.InputMeshSha256??"");
         var (code,numbered)=B3DGcodeCodec.Encode(moves,profile,result.InputMeshSha256??"");
         var decoded=B3DGcodeCodec.Decode(code,profile.InitialPosition);
         if(decoded.Count!=moves.Count||decoded.Where((m,i)=>

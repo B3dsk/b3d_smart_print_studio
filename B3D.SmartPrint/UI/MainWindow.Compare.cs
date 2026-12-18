@@ -16,7 +16,7 @@ public partial class MainWindow
         B3DPrintProfile profile, CancellationToken token, bool compareModes = false)
     {
         var options = new List<PlanOption>();
-        var heights = new[] { .12, .20, .28 };
+        var heights = QualityHeights(settings.NozzleDiameterMm);
         for (int i = 0; i < 3; i++)
         {
             var height = compareModes ? settings.LayerHeightMm : heights[i];

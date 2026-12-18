@@ -45,6 +45,26 @@ public partial class MainWindow
         var receipt = Path.Combine(folder, "result.txt");
         try
         {
+            NpPrinter.SelectedIndex = 1;
+            Nozzle.SelectedIndex = Array.IndexOf(Diameters,.6);
+            Check(N(NpWidth)==.63 && N(NpLayer)==.30, "Nozzle geometry defaults");
+            FlowRatio.Text="95";
+            NpFeed.Text="140";
+            NpFlow.Text="5";
+            Check(FlowHint.Text.Contains("limit"), "Missing flow limit");
+            OpenSample(this,new RoutedEventArgs());
+            await Slice();
+            Check(latestNonplanar!.Settings!.NozzleDiameterMm==.6 && latestNonplanar.Settings.ExtrusionMultiplier==.95 &&
+                latestPrintJob!.Issues.Any(i=>i.Code=="BAMBU_REFERENCE"), "P1S nozzle preview");
+            Nozzle.SelectedIndex = Array.IndexOf(Diameters,.2);
+            Check(latestPrintJob==null, "Stale nozzle preview");
+            await Slice();
+            Check(latestNonplanar!.LayerCount==200,"0.2 nozzle layer count");
+            Nozzle.SelectedIndex = Array.IndexOf(Diameters,.4);
+            FlowRatio.Text="100";
+            NpFeed.Text="30";
+            NpFlow.Text="8";
+            NpPrinter.SelectedIndex = 0;
             var examples = MoreSamples.ContextMenu.Items.OfType<MenuItem>().Where(i => i.Tag is string).ToArray();
             Check(examples.Length == 5 && examples.All(i => SampleModel(i).Count > 0), "Missing example");
             await LoadModels(new[] { source });
@@ -124,7 +144,7 @@ public partial class MainWindow
             Check(Viewer.MoveCount > 0, "Empty G-code viewer");
             await Render("gcode");
             File.Delete(file);
-            File.WriteAllText(receipt, $"PASS: support preview, dense support export and replay, slope map, nonplanar roof, 3 modes, 3 quality plans, embedded updater, 5 embedded models, STL, mesh, layer navigation, scale, undo, 100 layers, {moves.Count} replayed moves, stale job invalidation, invalid fields, G-code viewer.");
+            File.WriteAllText(receipt, $"PASS: P1S 0.6/0.2 nozzles, flow, support preview, dense support export and replay, slope map, nonplanar roof, 3 modes, 3 quality plans, embedded updater, 5 embedded models, STL, mesh, layer navigation, scale, undo, 100 layers, {moves.Count} replayed moves, stale job invalidation, invalid fields, G-code viewer.");
             Application.Current.Shutdown(0);
         }
         catch (Exception ex)

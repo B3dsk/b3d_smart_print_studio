@@ -20,12 +20,18 @@ public sealed record B3DNonplanarSettings(double LayerHeightMm=0.15,double LineW
     double NozzleTipRadiusMm=0.25,double NozzleBodyRadiusMm=5,
     double NozzleBodyStartHeightMm=0.1,double NozzleBodyTopHeightMm=8,
     bool NozzleDimensionsVerified=false,bool ConformalTop=false,bool SolidInfill=false,
-    int WallCount=2,int BottomLayers=3,int TopLayers=3,double InfillPercent=100.0/6, bool BedSupports=false, double SupportPitch=2.5, bool DenseSupports=false, bool ContactCalibrated=false)
+    int WallCount=2,int BottomLayers=3,int TopLayers=3,double InfillPercent=100.0/6, bool BedSupports=false, double SupportPitch=2.5, bool DenseSupports=false, bool ContactCalibrated=false,
+    double NozzleDiameterMm=.4, double ExtrusionMultiplier=1)
 {
     public void Validate()
     {
         void Range(double value,double min,double max,string name)
         {if(!double.IsFinite(value)||value<min||value>max)throw new ArgumentOutOfRangeException(name);}
+        Range(NozzleDiameterMm,.2,1.2,nameof(NozzleDiameterMm));
+        if (!double.IsFinite(ExtrusionMultiplier) || ExtrusionMultiplier < .7 || ExtrusionMultiplier > 1.3)
+            throw new ArgumentException("Prietok musí byť od 70 do 130 %.");
+        if (LayerHeightMm > NozzleDiameterMm * .8 + 1e-8)
+            throw new ArgumentException($"Pre trysku {NozzleDiameterMm:0.##} mm zvoľ vrstvu do {NozzleDiameterMm*.8:0.###} mm.");
         Range(LayerHeightMm,0.02,0.8,nameof(LayerHeightMm));Range(LineWidthMm,0.1,2.5,nameof(LineWidthMm));
         Range(MaximumOffsetMm,0,30,nameof(MaximumOffsetMm));Range(TransitionHeightMm,0.5,100,nameof(TransitionHeightMm));
         Range(MaximumSlopeDegrees,0,45,nameof(MaximumSlopeDegrees));
@@ -236,7 +242,7 @@ public static class B3DNonplanarPlanner
                 int steps=checked(Math.Max(1,(int)Math.Ceiling(xyLength/step)));
                 for(int i=edge==1?0:1;i<=steps;i++)
                 {
-                    token.ThrowIfCancellationRequested();if(++pointCount>500_000)throw new InvalidDataException("Dráhy presiahli 500 000 bodov. Použi hrubšie vrstvy alebo zjednoduš model.");
+                    token.ThrowIfCancellationRequested();if(++pointCount>2_000_000)throw new InvalidDataException("Dráhy presiahli 2 milióny bodov. Použi hrubšie vrstvy alebo zjednoduš model.");
                     double t=i/(double)steps,x=a.X+t*(b.X-a.X),y=a.Y+t*(b.Y-a.Y);
                     var p=new B3DPosition(x,y,field.PhysicalZ(x,y,flatZ));
                     // Conservative normal-thickness range using the GLOBAL surface gradient bound.
@@ -253,7 +259,7 @@ public static class B3DNonplanarPlanner
                         {
                             double angle=Math.Atan2(Math.Abs(dz),xy)*180/Math.PI;
                             if(angle>settings.MaximumSlopeDegrees+1e-5)Issue("PATH_SLOPE","Dráha prekračuje maximálny sklon.");
-                            double bead=normalMin*(settings.LineWidthMm-normalMin)+Math.PI*normalMin*normalMin/4;
+                            double bead=(normalMin*(settings.LineWidthMm-normalMin)+Math.PI*normalMin*normalMin/4)*settings.ExtrusionMultiplier;
                             if(bead<=0)Issue("BEAD_GEOMETRY","Neplatná geometria extrúznej stopy.");
                             else
                             {

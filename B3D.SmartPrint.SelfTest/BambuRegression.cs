@@ -47,6 +47,7 @@ M140 S0
         void Denied(string code,string printer,string label)
         {try{B3DBambuCarrier.Parse(code,printer);throw new Exception("Accepted bad Bambu carrier: "+label);}catch(InvalidDataException){check(true,"Bambu rejects "+label);}}
         var carrier=B3DBambuCarrier.Parse(Carrier("P1S"),"P1S");
+        check(B3DBambuCarrier.Parse(Carrier("P1S").Replace("nozzle_diameter = 0.4","nozzle_diameter = 0.6"),"P1S",.6).Printer=="P1S","P1S accepts matching 0.6 mm reference");
         const string hook="; SKIPPABLE_START\n; SKIPTYPE: timelapse\nM622.1 S1\nM1002 judge_flag timelapse_record_flag\nM622 J1\nM971 S11 C10 O0\nM1004 S5 P1\nM623\n; SKIPPABLE_END";
         var withHook=Carrier("P1S").Replace("G1 X45.79 Y30.21 E1",hook+"\nG1 X45.79 Y30.21 E1");
         check(B3DBambuCarrier.Parse(withHook,"P1S").LayerHook==hook,"Bambu: real-format traditional timelapse hook accepted");

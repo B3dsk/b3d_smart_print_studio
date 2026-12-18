@@ -7,6 +7,7 @@ using System.IO;
 using System.Numerics;
 using B3D.SmartPrint.Core;
 
+if (args is ["--large-preview"]) { LargePreview.Run(); return; }
 if (args is ["--profiles", var root])
 {
     var vendorCatalog = new B3D.SmartPrint.Modules.Profiles.B3DProfileCatalog();

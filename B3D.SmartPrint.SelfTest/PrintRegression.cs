@@ -31,6 +31,12 @@ static class PrintRegression
             settings with {MaximumOffsetMm=0,ConformalTop=false,InfillPercent=20});
         var centered=profile with {OffsetX=0,OffsetY=0};
         var planar=B3DPrintJobBuilder.Build(flat,centered);
+        var reduced = B3DPrintJobBuilder.Build(B3DNonplanarPlanner.Plan(cube.Transform(new Vector3(90,90,0),Vector3.Zero,2),
+            flat.Settings! with { ExtrusionMultiplier=.95, MaxFlowMm3PerSecond=1 }), centered);
+        static double Extrusion(B3DPrintJob job) => job.Moves.Where(m=>m.Kind==B3DMotionKind.Extrude).Sum(m=>m.FilamentDelta);
+        check(Math.Abs(Extrusion(reduced)/Extrusion(planar)-.95)<.00001,"Flow ratio changes actual G-code extrusion");
+        check(reduced.Moves.Where(m=>m.Kind==B3DMotionKind.Extrude).All(m=>m.FilamentDelta*Math.PI*1.75*1.75/4/m.DurationSeconds<1.001),
+            "Flow cap applied after extrusion multiplier");
         var deposited=planar.Moves.Where(m=>m.LayerIndex>=0&&m.Kind==B3DMotionKind.Extrude).ToArray();
         check(planar.ExportAllowed && deposited.Select(m=>m.LayerIndex).Distinct().Count()==100 &&
             deposited[0].To.Z==0.2 && deposited[^1].To.Z==20,

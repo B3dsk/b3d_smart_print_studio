@@ -252,8 +252,23 @@
         <StackPanel>
          <TextBlock Text="Tlačiareň" Style="{StaticResource Heading}"/>
          <ComboBox x:Name="NpPrinter" SelectedIndex="0">
-          <ComboBoxItem Content="Vlastná • Marlin XYZ"/><ComboBoxItem Content="Bambu Lab P1S • 0,4 mm"/><ComboBoxItem Content="Bambu Lab H2S • 0,4 mm"/>
+          <ComboBoxItem Content="Vlastná • Marlin XYZ"/><ComboBoxItem Content="Bambu Lab P1S"/><ComboBoxItem Content="Bambu Lab H2S"/>
          </ComboBox>
+         <UniformGrid Columns="2">
+          <StackPanel><TextBlock Text="Tryska (mm)" Style="{StaticResource Caption}"/>
+           <ComboBox x:Name="Nozzle" AutomationProperties.Name="Priemer trysky"/></StackPanel>
+          <StackPanel><TextBlock Text="Filament (mm)" Style="{StaticResource Caption}"/>
+           <TextBox x:Name="NpFilament" AutomationProperties.Name="Priemer filamentu" Text="1,75"/></StackPanel>
+          <StackPanel><TextBlock Text="Prietok (%)" Style="{StaticResource Caption}"/>
+           <TextBox x:Name="FlowRatio" AutomationProperties.Name="Prietok v percentách" Text="100"/></StackPanel>
+          <StackPanel><TextBlock Text="Max. tok (mm³/s)" Style="{StaticResource Caption}"/>
+           <TextBox x:Name="NpFlow" AutomationProperties.Name="Maximálny objemový prietok" Text="8"/></StackPanel>
+          <StackPanel><TextBlock Text="Tlač (mm/s)" Style="{StaticResource Caption}"/>
+           <TextBox x:Name="NpFeed" AutomationProperties.Name="Rýchlosť tlače" Text="30"/></StackPanel>
+          <StackPanel><TextBlock Text="Presun (mm/s)" Style="{StaticResource Caption}"/>
+           <TextBox x:Name="TravelFeed" AutomationProperties.Name="Rýchlosť presunu" Text="100"/></StackPanel>
+         </UniformGrid>
+         <TextBlock x:Name="FlowHint" FontSize="12" Foreground="#55DDBE"/>
          <TextBlock Text="Pracovný priestor X / Y / Z (mm)" Style="{StaticResource Caption}"/>
          <UniformGrid Columns="3"><TextBox x:Name="PrintBedX" AutomationProperties.Name="Šírka podložky" Text="200"/><TextBox x:Name="PrintBedY" AutomationProperties.Name="Hĺbka podložky" Text="200"/><TextBox x:Name="PrintMaxZ" AutomationProperties.Name="Maximálna výška Z" Text="200"/></UniformGrid>
          <Expander x:Name="BambuOptions" Header="Referencia Bambu Studio" Visibility="Collapsed">
@@ -270,9 +285,9 @@
           <ComboBoxItem Content="Rovinné vrstvy"/><ComboBoxItem Content="Nonplanar • horný povrch"/><ComboBoxItem Content="Nonplanar • menší previs"/>
          </ComboBox>
          <UniformGrid Columns="3">
-          <Button Content="Detail" Tag="0.12" Click="SetQuality" ToolTip="Vrstva 0,12 mm"/>
-          <Button Content="Bežná" Tag="0.2" Click="SetQuality" ToolTip="Vrstva 0,20 mm"/>
-          <Button Content="Rýchla" Tag="0.28" Click="SetQuality" ToolTip="Vrstva 0,28 mm"/>
+          <Button x:Name="Quality0" Content="Detail" Tag="0" Click="SetQuality"/>
+          <Button x:Name="Quality1" Content="Bežná" Tag="1" Click="SetQuality"/>
+          <Button x:Name="Quality2" Content="Rýchla" Tag="2" Click="SetQuality"/>
          </UniformGrid>
          <Button x:Name="CompareModes" Content="Porovnať rovinné a nonplanar" Click="RunNonplanar" Background="#37528B"/>
          <Button x:Name="CompareLayers" Content="Porovnať čas a spotrebu" Background="#11685E" Click="RunNonplanar"/>
@@ -305,8 +320,6 @@
          </Expander>
          <Border Style="{StaticResource Divider}"/>
          <TextBlock Text="Materiál a pohyby" Style="{StaticResource Heading}"/>
-         <TextBlock Text="Filament (mm) / rýchlosť (mm/s) / tok (mm³/s)" Style="{StaticResource Caption}"/>
-         <UniformGrid Columns="3"><TextBox x:Name="NpFilament" AutomationProperties.Name="Priemer filamentu" Text="1,75"/><TextBox x:Name="NpFeed" AutomationProperties.Name="Rýchlosť tlače" Text="30"/><TextBox x:Name="NpFlow" AutomationProperties.Name="Objemový tok" Text="8"/></UniformGrid>
          <StackPanel x:Name="TemperatureOptions">
           <TextBlock Text="Teplota trysky / podložky (°C)" Style="{StaticResource Caption}"/>
           <UniformGrid Columns="2"><TextBox x:Name="PrintNozzleTemp" AutomationProperties.Name="Teplota trysky" Text="220"/><TextBox x:Name="PrintBedTemp" AutomationProperties.Name="Teplota podložky" Text="60"/></UniformGrid>

@@ -23,7 +23,7 @@ public sealed record B3DBambuCarrier(string Printer,string Prefix,string Suffix,
         var expected=new[]{"M622.1 S1","M1002 judge_flag timelapse_record_flag","M622 J1","M971 S11 C10 O0","M1004 S5 P1","M623"};
         if(!commands.SequenceEqual(expected))throw new InvalidDataException("Nepodporovaný timelapse hook; vyžaduje sa tradičný režim bez presunu hlavy.");
     }
-    public static B3DBambuCarrier Load(string path,string printer)
+    public static B3DBambuCarrier Load(string path,string printer,double nozzleMm=.4)
     {
         if(new FileInfo(path).Length>256L*1024*1024)throw new InvalidDataException("Bambu súbor presahuje 256 MiB.");
         string code;string? entryName=null,archivePath=null;
@@ -43,9 +43,9 @@ public sealed record B3DBambuCarrier(string Printer,string Prefix,string Suffix,
             code=new UTF8Encoding(false,true).GetString(bytes);
         }
         else code=File.ReadAllText(path,new UTF8Encoding(false,true));
-        return Parse(code,printer) with {ArchivePath=archivePath,EntryName=entryName,Sha256=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)))};
+        return Parse(code,printer,nozzleMm) with {ArchivePath=archivePath,EntryName=entryName,Sha256=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)))};
     }
-    public static B3DBambuCarrier Parse(string code,string printer)
+    public static B3DBambuCarrier Parse(string code,string printer,double nozzleMm=.4)
     {
         if(printer!="P1S"&&printer!="H2S")throw new InvalidDataException("Podporované stroje: P1S a H2S.");
         if(code.Contains(";B3D_BODY_START"))throw new InvalidDataException("Použi pôvodnú referenciu Bambu Studio; export B3D nemožno použiť ako nový štartovací vzor.");
@@ -68,7 +68,9 @@ public sealed record B3DBambuCarrier(string Printer,string Prefix,string Suffix,
         }
         if(Config("printer_model")!="Bambu Lab "+printer)throw new InvalidDataException("Referenčný súbor patrí inému modelu tlačiarne.");
         if(Config("filament_diameter")!="1.75")throw new InvalidDataException("Vyžaduje sa jeden filament 1,75 mm.");
-        if(Config("nozzle_diameter")!="0.4")throw new InvalidDataException("Táto verzia podporuje jeden hotend 0,4 mm.");
+        if(nozzleMm is not (.2 or .4 or .6 or .8) ||
+            !double.TryParse(Config("nozzle_diameter"),NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var actual) ||
+            actual!=nozzleMm)throw new InvalidDataException($"Referencia musí mať jednu zvolenú trysku {nozzleMm:0.##} mm (0,2 / 0,4 / 0,6 / 0,8).");
         if(Config("filament_type").IndexOfAny(new[]{';',','})>=0)throw new InvalidDataException("Vyžaduje sa jeden materiál a jeden slot; viacfarebná tlač nie je podporovaná.");
         if(Config("enable_support")!="0"||Config("brim_type")!="no_brim"||Config("skirt_loops")!="0")
             throw new InvalidDataException("Referenčná podložka musí mať vypnuté podpery, brim a skirt.");

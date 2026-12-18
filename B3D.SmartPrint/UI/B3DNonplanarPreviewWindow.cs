@@ -149,7 +149,7 @@ public sealed class B3DPrintPreview : UserControl
             jump.Click += (_,_) => { Pause(); step.Value = problem.MoveIndex+1; };
             buttons.Children.Add(jump);
         }
-        var details = new Expander { Header = "G-code a súradnice", Foreground = Brushes.LightGray, Content = code };
+        var details = new Expander { Header = job.Gcode.Length == 0 ? "Súradnice • veľký náhľad bez G-code" : "G-code a súradnice", Foreground = Brushes.LightGray, Content = code };
         details.Expanded += (_,_) => ShowCode();
         footer.Children.Add(details);
         DockPanel.SetDock(layer,Dock.Right);

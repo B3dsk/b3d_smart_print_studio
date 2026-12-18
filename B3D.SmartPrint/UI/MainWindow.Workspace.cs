@@ -22,8 +22,12 @@ public partial class MainWindow
         AttachModelScenes();
         DrawModel();
 
+        Nozzle.ItemsSource = Diameters.Select(d => d.ToString("0.##", CultureInfo.GetCultureInfo("sk-SK")));
+        Nozzle.SelectedIndex = Array.IndexOf(Diameters, .4);
+        Nozzle.SelectionChanged += (_,_) => ApplyNozzle();
+        UpdateQualityHints();
         var hotend = new[] { NpTipRadius, NpBodyRadius, NpBodyStart, NpBodyTop };
-        foreach (var box in new[] { NpLayer, NpWidth, SupportPitch, SupportAngle, NpWalls, NpBottom, NpTop, NpDensity, NpOffset,
+        foreach (var box in new[] { FlowRatio, TravelFeed, NpLayer, NpWidth, SupportPitch, SupportAngle, NpWalls, NpBottom, NpTop, NpDensity, NpOffset,
             NpTransition, NpSlope, NpFilament, NpFeed, NpFlow, NpZSpeed, PrintBedX, PrintBedY, PrintMaxZ,
             PrintOffsetX, PrintOffsetY, PrintNozzleTemp, PrintBedTemp, PrintRetract, PrintRetractSpeed,
             PrintClearance, PrintFan }.Concat(hotend))
@@ -88,6 +92,7 @@ public partial class MainWindow
 
     void RefreshWorkspace()
     {
+        UpdateFlowHint();
         bool ready = activeModel != null && !loading;
         bool free = npCancellation == null && nativePreviewCancellation == null && meshReductionCancellation == null;
         bool validBed = BedValue(PrintMaxZ, 10, out var height) && BedValue(PrintBedX, 20, out _) && BedValue(PrintBedY, 20, out _);
@@ -111,7 +116,45 @@ public partial class MainWindow
         BedWarning.Visibility = BedWarning.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    void SetQuality(object sender, RoutedEventArgs e) => NpLayer.Text = ((string)((Button)sender).Tag).Replace('.', ',');
+    static readonly double[] Diameters = { .2, .25, .3, .35, .4, .5, .6, .8, 1, 1.2 };
+    double NozzleMm => Nozzle.SelectedIndex < 0 ? .4 : Diameters[Nozzle.SelectedIndex];
+    static double[] QualityHeights(double nozzle) =>
+        new[] { .30, .50, .70 }.Select(r => Math.Min(.8, Math.Round(r * nozzle, 2, MidpointRounding.AwayFromZero))).ToArray();
+
+    void ApplyNozzle()
+    {
+        bambuCarrier = null;
+        BambuSameModel.IsChecked = NpMeasured.IsChecked = PrintConfirmed.IsChecked = ContactCalibrated.IsChecked = false;
+        BambuCarrierText.Text = "Načítaj referenciu s rovnakou tryskou.";
+        NpLayer.Text = QualityHeights(NozzleMm)[1].ToString("0.00");
+        NpWidth.Text = (NozzleMm * 1.05).ToString("0.###");
+        NpTipRadius.Text = (NozzleMm / 2 + .05).ToString("0.###");
+        UpdateQualityHints();
+        SettingsChanged();
+    }
+
+    void UpdateQualityHints()
+    {
+        var heights = QualityHeights(NozzleMm);
+        foreach (var b in new[] { Quality0, Quality1, Quality2 })
+            b.ToolTip = $"Vrstva {heights[int.Parse((string)b.Tag)]:0.00} mm";
+    }
+
+    void SetQuality(object sender, RoutedEventArgs e) =>
+        NpLayer.Text = QualityHeights(NozzleMm)[int.Parse((string)((Button)sender).Tag)].ToString("0.00");
+
+    void UpdateFlowHint()
+    {
+        static double Read(TextBox box) => double.TryParse(box.Text.Replace(',', '.'), NumberStyles.Float,
+            CultureInfo.InvariantCulture, out var value) && double.IsFinite(value) ? value : 0;
+        double h = Read(NpLayer), w = Read(NpWidth), speed = Read(NpFeed), max = Read(NpFlow), ratio = Read(FlowRatio)/100;
+        double area = (h * (w-h) + Math.PI*h*h/4)*ratio;
+        FlowHint.Text = ratio is < .7 or > 1.3 ? "Prietok musí byť 70 až 130 %." :
+            h < .06 || h > Math.Min(.8,Math.Min(w,NozzleMm)*.8) || area <= 0 ? "Skontroluj výšku vrstvy a šírku stopy." :
+            speed <= 0 || max <= 0 ? "Skontroluj rýchlosť a maximálny tok." :
+            $"Rovinná stopa • {Math.Min(max,area*speed):0.##} mm³/s" +
+            (area*speed > max ? $" • limit {max/area:0.#} mm/s" : $" • {speed:0.#} mm/s");
+    }
 
     void ShowExportSettings(object sender, RoutedEventArgs e)
     {

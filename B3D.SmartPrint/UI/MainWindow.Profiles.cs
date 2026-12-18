@@ -200,11 +200,16 @@ public partial class MainWindow
         {MessageBox.Show("Najprv oprav chýbajúce zdedené profily.", "B3D Native");return;}
         var height=B3DProfileValidator.FirstNumber(pr,"layer_height");
         var width=B3DProfileValidator.FirstNumber(pr,"line_width","outer_wall_line_width","extrusion_width");
-        if(height is not (>=0.02 and <=0.3) || width is not (>=0.375 and <=2.5))
+        var diameter = B3DProfileValidator.FirstNumber(mr,"nozzle_diameter");
+        var selected = Array.IndexOf(Diameters,diameter ?? 0);
+        if (selected < 0 || !height.HasValue || !width.HasValue ||
+            !(width.Value >= Diameters[selected]*.8 && width.Value <= Diameters[selected]*1.6 &&
+              height.Value >= .06 && height.Value <= Math.Min(.8, Math.Min(Diameters[selected], width.Value)*.8)))
         {
-            MessageBox.Show("B3D potrebuje výšku vrstvy 0,02–0,30 mm a absolútnu šírku stopy 0,375–2,5 mm. Pre tento profil použi externý slicer alebo nastav hodnoty na pracovnej ploche ručne.","Nastavenia procesu");
+            MessageBox.Show("Skontroluj priemer trysky, absolútnu šírku stopy a výšku vrstvy v profile.", "Nastavenia procesu");
             return;
         }
+        Nozzle.SelectedIndex = selected;
         void CopyCount(TextBox workspace,string label,int min,int max,params string[] keys)
         {
             var value=B3DProfileValidator.FirstNumber(pr,keys);

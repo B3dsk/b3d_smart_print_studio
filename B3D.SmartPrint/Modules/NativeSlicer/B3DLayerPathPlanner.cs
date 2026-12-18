@@ -48,7 +48,7 @@ public static class B3DLayerPathPlanner
 {
     const double Eps = 1e-7;
     const int Precision = 5;
-    const int MaxPaths = 200_000;
+    const int MaxPaths = 600_000;
 
     internal static PathsD Normalize(SliceLayer layer, CancellationToken cancellation)
     {
@@ -85,7 +85,7 @@ public static class B3DLayerPathPlanner
     static void AddPath(List<B3DLayerPath> paths, IReadOnlyList<PathPoint> points,
         int layer,double z,B3DPathRole role)
     {
-        if (paths.Count>=MaxPaths) throw new InvalidDataException("Preview path limit exceeded.");
+        if (paths.Count>=MaxPaths) throw new InvalidDataException("Viac než 600 000 dráh. Skús väčšiu výšku vrstvy alebo redšiu výplň.");
         double length=0;
         for (int i=1;i<points.Count;i++)
             length+=Math.Sqrt(Math.Pow(points[i].X-points[i-1].X,2)+Math.Pow(points[i].Y-points[i-1].Y,2));

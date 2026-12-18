@@ -50,7 +50,7 @@ public partial class MainWindow
             var settings=new B3DLayerPathSettings(lineWidth,Whole(NpWalls),
                 Whole(NpBottom),Whole(NpTop),lineWidth*100/density,lineWidth,45,true);
             settings.Validate(height);
-            var motionSettings=new B3DMotionSettings(LineWidthMm:lineWidth,
+            var motionSettings=new B3DMotionSettings(LineWidthMm:lineWidth, ExtrusionMultiplier:Number(FlowRatio)/100,TravelSpeedMmPerSecond:Number(TravelFeed),
                 FilamentDiameterMm:Number(NpFilament),PrintSpeedMmPerSecond:Number(NpFeed),
                 MaxVolumetricFlowMm3PerSecond:Number(NpFlow),RetractionMm:Number(PrintRetract));
             motionSettings.Validate();

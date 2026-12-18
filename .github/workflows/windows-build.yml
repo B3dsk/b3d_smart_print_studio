@@ -27,6 +27,8 @@ jobs:
         run: dotnet build B3D.SmartPrint.sln -c Release --no-restore -p:WorkspaceTest=true
       - name: Run regression suite
         run: dotnet run --project B3D.SmartPrint.SelfTest -c Release --no-build
+      - name: Test large plate preview beyond 500000 path points
+        run: dotnet run --project B3D.SmartPrint.SelfTest -c Release --no-build -- --large-preview
       - name: Exercise model import, preview, export and replay in WPF
         shell: pwsh
         run: |

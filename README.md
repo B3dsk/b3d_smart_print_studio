@@ -27,6 +27,15 @@ Spúšťač kontroluje SHA-256 podľa vydania `dev` na GitHube. Nové EXE sťahu
 | Ctrl + Z / Ctrl + Y | Vrátiť alebo zopakovať úpravu modelu |
 | Delete | Vyprázdniť podložku |
 
+## Tryska a prietok
+
+Hneď pod výberom tlačiarne nastav priemer trysky a filamentu. Zmena trysky upraví výšku vrstvy, šírku stopy aj návrh polomeru špičky. Skutočné rozmery hotendu, teploty, prietok a rýchlosti treba overiť pre vlastný stroj a materiál.
+
+- **Prietok (%)** upravuje množstvo extrudovaného materiálu. Hodnota 95 znamená 95 % vypočítaného objemu.
+- **Max. tok (mm³/s)** obmedzuje rýchlosť tlače podľa objemu stopy po korekcii prietoku. Pod poľami je odhad limitu pre rovinnú stopu.
+- **Tlač** a **Presun** sú samostatné rýchlosti v mm/s. Pri zakrivených dráhach sa uplatňuje aj limit osi Z.
+- Pri Bambu P1S a H2S podporuje export referencie s jednou zhodnou tryskou 0,2 / 0,4 / 0,6 / 0,8 mm. Po zmene trysky načítaj novú referenciu. Na samotný náhľad ju nepotrebuješ.
+
 ## Porovnanie a aktualizácie
 
 **Porovnať čas a spotrebu** vypočíta dráhy pre 0,12, 0,20 a 0,28 mm. Vyber riadok a stlač **Rozrezať na vrstvy**. Najkratší čas hodnotí len pohyby. Pri výbere skontroluj aj varovania a požadovaný detail.
