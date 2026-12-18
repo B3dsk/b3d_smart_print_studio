@@ -16,6 +16,7 @@ public partial class MainWindow : Window
 {
     readonly string[] settings = new string[5];
     SliceStack? stack;
+    StlModel? loadedMesh;
     string? model, result;
     CancellationTokenSource? active;
     double left, top;
@@ -60,6 +61,19 @@ public partial class MainWindow : Window
         }
     }
 
+    void OpenStudio(object sender, RoutedEventArgs e)
+    {
+        if (Owner is global::B3D.SmartPrint.MainWindow parent)
+        {
+            if (loadedMesh != null) parent.ImportModel(loadedMesh);
+            Close();
+            return;
+        }
+        var studio = new global::B3D.SmartPrint.MainWindow { Owner = this };
+        if(loadedMesh != null)studio.ImportModel(loadedMesh);
+        studio.ShowDialog();
+    }
+
     void Stop(object sender, RoutedEventArgs e) => active?.Cancel();
 
     async void LoadModel(object sender, RoutedEventArgs e)
@@ -68,6 +82,7 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog(this) != true) return;
         string file = dialog.FileName;
         model = null;
+        loadedMesh = null;
         stack = null;
         Layer.IsEnabled = false;
         Section.Data = null;
@@ -81,11 +96,12 @@ public partial class MainWindow : Window
                 token.ThrowIfCancellationRequested();
                 var (min, max) = mesh.Bounds();
                 var slices = B3DSliceEngine.Slice(mesh, 0.2, cancellation: token);
-                return (mesh.Count, min, max, slices);
+                return (mesh, min, max, slices);
             }, token);
             token.ThrowIfCancellationRequested();
+            loadedMesh = data.mesh;
             var size = data.max - data.min;
-            ModelInfo.Text += $"   •   {data.Count:N0} trojuholníkov\n{size.X:F2} × {size.Y:F2} × {size.Z:F2} mm";
+            ModelInfo.Text += $"   •   {data.mesh.Count:N0} trojuholníkov\n{size.X:F2} × {size.Y:F2} × {size.Z:F2} mm";
             left = data.min.X;
             top = data.max.Y;
             Section.Width = Math.Max(0.01, size.X);

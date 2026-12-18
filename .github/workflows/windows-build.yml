@@ -2,10 +2,14 @@ name: DEV - Windows build and self-test (incomplete prototype)
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'dev/1.7-stl-orca-preview' ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
   build-test:
@@ -39,11 +43,22 @@ jobs:
         run: dotnet run --project B3D.SmartPrint.SelfTest/B3D.SmartPrint.SelfTest.csproj -c Release --no-restore
 
       - name: Publish portable Windows preview for STL branch
-        if: github.head_ref == 'dev/1.7-stl-orca-preview'
+        if: github.ref == 'refs/heads/dev/1.7-stl-orca-preview'
         run: dotnet publish B3D.SmartPrint/B3D.SmartPrint.csproj -c Release -r win-x64 --self-contained true -o preview
 
+      - name: Package vendor JSON profiles used by OrcaSlicer 2.5.4
+        if: github.ref == 'refs/heads/dev/1.7-stl-orca-preview'
+        shell: pwsh
+        run: |
+          ./tools/Get-OrcaProfiles.ps1 -Destination preview/OrcaProfiles
+          Copy-Item README.md,STAV_PROJEKTU.md preview/
+
+      - name: Verify real vendor profiles
+        if: github.ref == 'refs/heads/dev/1.7-stl-orca-preview'
+        run: dotnet run --project B3D.SmartPrint.SelfTest -c Release --no-build -- --profiles preview/OrcaProfiles
+
       - name: Verify that the development window opens
-        if: github.head_ref == 'dev/1.7-stl-orca-preview'
+        if: github.ref == 'refs/heads/dev/1.7-stl-orca-preview'
         shell: pwsh
         run: |
           $app = Start-Process ./preview/B3D.SmartPrint.exe -PassThru
@@ -61,21 +76,21 @@ jobs:
           }
 
       - uses: actions/upload-artifact@v4
-        if: github.head_ref == 'dev/1.7-stl-orca-preview'
+        if: github.ref == 'refs/heads/dev/1.7-stl-orca-preview'
         with:
           name: B3D-SmartPrint-1.7-DEV-win-x64
           path: preview/
           if-no-files-found: error
 
       - name: Test DEV launcher against last successful package and offline cache
-        if: github.head_ref == 'dev/1.7-stl-orca-preview' && github.event.pull_request.head.repo.full_name == github.repository
+        if: github.ref == 'refs/heads/dev/1.7-stl-orca-preview'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
           $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'B3D launcher test'
           foreach ($mode in 'online','offline') {
-            if ($mode -eq 'offline') { $env:GH_TOKEN = '' }
+            if ($mode -eq 'offline') { $env:GH_TOKEN = ''; $env:B3D_DEV_OFFLINE = '1' }
             cmd.exe /d /c 'SPUSTI_B3D_DEV.cmd <nul'
             if ($LASTEXITCODE -ne 0) { throw "Launcher failed $mode" }
             $app = Get-Process -Name B3D.SmartPrint -ErrorAction Stop

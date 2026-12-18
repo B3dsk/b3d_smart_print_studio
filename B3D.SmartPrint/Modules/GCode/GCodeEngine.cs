@@ -8,7 +8,7 @@ public record Event(double Seconds, string Description, double? Bed, double? Noz
 public record SimResult(List<Move> Moves,List<Event> Events,List<string> Warnings,double Seconds,int Lines);
 public static class GCodeEngine {
   static readonly CultureInfo Ci=CultureInfo.InvariantCulture;
-  static readonly Regex Code=new(@"(?<!\S)([A-Z])\s*([-+]?\d+(?:\.\d+)?)",RegexOptions.Compiled|RegexOptions.IgnoreCase);
+  static readonly Regex Code=new(@"(?<!\S)([A-Z])\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+))",RegexOptions.Compiled|RegexOptions.IgnoreCase);
   static Dictionary<char,double> Args(string s){var d=new Dictionary<char,double>();foreach(Match m in Code.Matches(s)) if(double.TryParse(m.Groups[2].Value,NumberStyles.Float,Ci,out double x)) d[char.ToUpperInvariant(m.Groups[1].Value[0])]=x;return d;}
   static bool P(Dictionary<char,double> d,char c,out double v)=>d.TryGetValue(c,out v);
   public static SimResult Simulate(string src){

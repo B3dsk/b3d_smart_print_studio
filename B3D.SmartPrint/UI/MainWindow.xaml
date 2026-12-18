@@ -52,6 +52,7 @@
       <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="12,0">
         <StackPanel>
           <StackPanel x:Name="Inputs">
+            <Button Content="Prejsť s modelom do Model Studia" Click="OpenStudio"/>
             <Button Content="Otvoriť STL a zobraziť rezy" Click="LoadModel"/>
             <GroupBox Header="OrcaSlicer • externé slicovanie">
               <StackPanel>

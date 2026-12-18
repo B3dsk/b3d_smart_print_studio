@@ -101,16 +101,21 @@ public sealed class B3DProfileCatalog
         {
             if (!seen.Add(item)) {issues.Add(new("Cyklické dedenie profilov.",item.SourcePath));return new(StringComparer.OrdinalIgnoreCase);}
             var result=new Dictionary<string,JsonElement>(StringComparer.OrdinalIgnoreCase);
-            if (!string.IsNullOrWhiteSpace(item.Parent))
+            void Merge(string name)
             {
-                var parents=byName.TryGetValue(item.Kind+"|"+item.Parent,out var named)?named.ToList():new List<B3DProfile>();
+                var parents=byName.TryGetValue(item.Kind+"|"+name,out var named)?named.ToList():new List<B3DProfile>();
                 var local=parents.Where(p=>p.Vendor.Equals(item.Vendor,StringComparison.OrdinalIgnoreCase)).ToList();
-                if (local.Count==1) parents=local;
-                else if (local.Count==0 && item.Kind==ProfileKind.Filament)
+                var siblings=local.Where(p=>Path.GetDirectoryName(p.SourcePath)==Path.GetDirectoryName(item.SourcePath)).ToList();
+                if (siblings.Count==1) parents=siblings;
+                else if (local.Count>0) parents=local;
+                else if (item.Kind==ProfileKind.Filament)
                     parents=parents.Where(p=>p.Vendor.Equals("OrcaFilamentLibrary",StringComparison.OrdinalIgnoreCase)).ToList();
-                if (parents.Count==1) result=Flatten(parents[0]);
-                else issues.Add(new(parents.Count==0 ? "Chýba zdedený profil: "+item.Parent : "Nejednoznačný rodič: "+item.Parent,item.SourcePath));
+                if (parents.Count==1)
+                    foreach(var pair in Flatten(parents[0]))result[pair.Key]=pair.Value;
+                else issues.Add(new(parents.Count==0 ? "Chýba zdedený profil: "+name : "Nejednoznačný rodič: "+name,item.SourcePath));
             }
+            if (!string.IsNullOrWhiteSpace(item.Parent)) Merge(item.Parent);
+            foreach(var include in item.FieldList("include"))Merge(include);
             foreach(var pair in item.Fields) result[pair.Key]=pair.Value;seen.Remove(item);return result;
         }
         return new(profile,Flatten(profile),issues);

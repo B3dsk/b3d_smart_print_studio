@@ -1,1 +1,4 @@
-No third-party binary tools have been bundled in this release. Dependencies must be reviewed before packaging.
+Clipper2 2.0.0, Copyright Angus Johnson 2010-2025. Boost Software License 1.0.
+https://www.nuget.org/packages/Clipper2/2.0.0
+https://github.com/AngusJohnson/Clipper2
+See Clipper2-License.txt. Original NuGet package bundled in External/NuGet, restored through project NuGet.Config; the slicer runs as a separate user installation. Windows DEV distributions include the OrcaSlicer v2.5.4 JSON profile tree (upstream commit 74449c731fb5ebcbb13dd950aa2016feef83a76c). See OrcaProfiles/LICENSE.txt and https://github.com/OrcaSlicer/OrcaSlicer/tree/v2.5.4/resources/profiles.

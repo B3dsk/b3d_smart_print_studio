@@ -36,6 +36,7 @@ function Launch($dir) {
 $old=Get-ChildItem -LiteralPath $root -Directory | Where-Object { $_.Name -match '^\d+$' -and (Test-Path (Join-Path $_.FullName 'ready.txt')) } | Sort-Object {[long]$_.Name} -Descending | Select-Object -First 1
 $tmp=$null
 try {
+    if($env:B3D_DEV_OFFLINE -eq '1'){throw 'Offline rezim.'}
     Write-Host 'B3D SmartPrint DEV - kontrola aktualizacii...'
     $gh=(Get-Command gh.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
     $items=(ReadApi "$api/artifacts?per_page=100").artifacts

@@ -14,14 +14,14 @@ public static class OrcaCliBridge
 {
     public static void Validate(OrcaSliceRequest request)
     {
-        if (!File.Exists(request.Executable) || !request.Executable.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Zvoľ skutočný OrcaSlicer EXE súbor.");
+        if (!File.Exists(request.Executable) || OperatingSystem.IsWindows() && !request.Executable.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Zvoľ skutočný OrcaSlicer EXE súbor.");
         if (!File.Exists(request.Model) || !(request.Model.EndsWith(".stl", StringComparison.OrdinalIgnoreCase) || request.Model.EndsWith(".3mf", StringComparison.OrdinalIgnoreCase))) throw new InvalidOperationException("Zvoľ existujúci STL alebo 3MF model.");
         foreach (var (value,label) in new [] {(request.MachineProfile,"Stroj"),(request.ProcessProfile,"Proces"),(request.FilamentProfile,"Filament")})
             if (!File.Exists(value) || !value.EndsWith(".json",StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException($"{label}: musíš vybrať existujúci JSON profil.");
         if (string.IsNullOrWhiteSpace(request.OutputDirectory) || !Directory.Exists(request.OutputDirectory)) throw new InvalidOperationException("Zvoľ existujúci výstupný priečinok.");
         if (new [] {request.MachineProfile,request.ProcessProfile,request.FilamentProfile}.Any(x=>x.Contains(';'))) throw new InvalidOperationException("Cesta k profilu nemôže obsahovať bodkočiarku (CLI používa ; ako oddeľovač).");
     }
-    public static IReadOnlyList<string> Arguments(OrcaSliceRequest r) => new [] {r.Model,"--load-settings",r.MachineProfile + ";" + r.ProcessProfile,"--load-filaments",r.FilamentProfile,"--ensure-on-bed","--slice","0","--outputdir",r.OutputDirectory};
+    public static IReadOnlyList<string> Arguments(OrcaSliceRequest r) => new [] {r.Model,"--load-settings",r.MachineProfile + ";" + r.ProcessProfile,"--load-filaments",r.FilamentProfile,"--ensure-on-bed","--slice","0","--export-3mf","print.gcode.3mf","--outputdir",r.OutputDirectory};
     public static async Task<OrcaSliceResult> RunAsync(OrcaSliceRequest request, Action<string>? onLine, CancellationToken token)
     {
         Validate(request);

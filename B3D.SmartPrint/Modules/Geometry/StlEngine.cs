@@ -31,6 +31,9 @@ public sealed class StlModel
         Vector3 Map(Vector3 p) => Vector3.Transform(p * scale, rotation) + translation;
         return new StlModel { Name = Name, Triangles = Triangles.Select(t => new Triangle(Map(t.A), Map(t.B), Map(t.C))).ToList() };
     }
+
+    // Connected-shell split. Vertices are welded by coordinate; disconnected bodies remain separate.
+    // This is a mesh-shell split, NOT a CAD solid Boolean cutting operation.
     public IReadOnlyList<StlModel> SplitConnectedShells()
     {
         if (Triangles.Count == 0) throw new InvalidDataException("Prázdny model.");
@@ -56,6 +59,7 @@ public sealed class StlModel
         Vector3 Mirror(Vector3 v) => axis switch {'X'=>new(-v.X,v.Y,v.Z),'Y'=>new(v.X,-v.Y,v.Z),_=>new(v.X,v.Y,-v.Z)};
         return new StlModel { Name=Name, Triangles=Triangles.Select(t=>new Triangle(Mirror(t.A),Mirror(t.C),Mirror(t.B))).ToList() };
     }
+
     public StlModel OnBed()
     {
         var (min, _) = Bounds(); return Transform(new Vector3(0, 0, -min.Z), Vector3.Zero, 1);
@@ -70,7 +74,9 @@ public static class StlEngine
         using var f = File.OpenRead(path);
         if (f.Length > 120_000_000) throw new InvalidDataException("STL presahuje limit 120 MB.");
         if (f.Length < 15) throw new InvalidDataException("Neplatný STL súbor.");
-        var head = new byte[Math.Min(84, (int)f.Length)]; f.ReadExactly(head); f.Position = 0;
+        var head = new byte[Math.Min(84, (int)f.Length)]; f.ReadExactly(head);
+        f.Position = 0;
+        // Binary STL may begin with 'solid'. Recognize it by the exact structural length.
         if (f.Length >= 84)
         {
             uint count = BitConverter.ToUInt32(head, 80);
@@ -81,7 +87,8 @@ public static class StlEngine
     static StlModel ReadBinary(Stream f, string path, uint count)
     {
         var result = new List<Triangle>((int)count);
-        using var r = new BinaryReader(f, Encoding.ASCII, leaveOpen: true); r.ReadBytes(84);
+        using var r = new BinaryReader(f, Encoding.ASCII, leaveOpen: true);
+        r.ReadBytes(84);
         Vector3 Vector() { var p = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); if (!float.IsFinite(p.X) || !float.IsFinite(p.Y) || !float.IsFinite(p.Z)) throw new InvalidDataException("STL má neplatné súradnice."); return p; }
         for (int i = 0; i < count; ++i) { _ = Vector(); var a = Vector(); var b = Vector(); var c = Vector(); r.ReadUInt16(); result.Add(new(a, b, c)); }
         if (result.Count == 0) throw new InvalidDataException("Prázdny STL súbor.");
