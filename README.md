@@ -41,6 +41,10 @@ Create a self-contained Windows x64 build:
 Publish_Windows_EXE.bat
 ```
 
+## STL preview
+
+Use **Otvoriť STL** to open an ASCII or binary STL, inspect a 3D preview, dimensions, and basic mesh diagnostics. Rotate using the buttons and zoom using the mouse wheel. Large models show at most 200,000 triangles in the preview; diagnostics analyze the entire model. This does not produce G-code or validate a model for printing.
+
 ## Current architecture
 
 - **B3D.SmartPrint** — WPF desktop application
