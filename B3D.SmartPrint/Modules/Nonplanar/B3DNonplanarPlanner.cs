@@ -19,7 +19,8 @@ public sealed record B3DNonplanarSettings(double LayerHeightMm=0.15,double LineW
     double MaxFlowMm3PerSecond=8,double FilamentDiameterMm=1.75,
     double NozzleTipRadiusMm=0.25,double NozzleBodyRadiusMm=5,
     double NozzleBodyStartHeightMm=0.1,double NozzleBodyTopHeightMm=8,
-    bool NozzleDimensionsVerified=false,bool ConformalTop=false,bool SolidInfill=false)
+    bool NozzleDimensionsVerified=false,bool ConformalTop=false,bool SolidInfill=false,
+    int WallCount=2,int BottomLayers=3,int TopLayers=3,double InfillPercent=100.0/6)
 {
     public void Validate()
     {
@@ -38,6 +39,8 @@ public sealed record B3DNonplanarSettings(double LayerHeightMm=0.15,double LineW
         Range(NozzleBodyRadiusMm,NozzleTipRadiusMm,30,nameof(NozzleBodyRadiusMm));
         Range(NozzleBodyStartHeightMm,0,5,nameof(NozzleBodyStartHeightMm));
         Range(NozzleBodyTopHeightMm,NozzleBodyStartHeightMm+0.1,50,nameof(NozzleBodyTopHeightMm));
+        if(WallCount<1||WallCount>20||BottomLayers<0||BottomLayers>100||TopLayers<0||TopLayers>100)throw new ArgumentOutOfRangeException(nameof(WallCount));
+        Range(InfillPercent,1,100,nameof(InfillPercent));
         if(LayerHeightMm>MaximumNormalLayerMm)throw new ArgumentException("Nominal layer height exceeds material limit.");
     }
 }
@@ -181,8 +184,8 @@ public static class B3DNonplanarPlanner
         double effectiveHeight=warpedHeight/layerCount;
         var layers=field.MaximumOffsetMm==0&&Math.Abs(original.Height-effectiveHeight)<1e-8?original:B3DSliceEngine.Slice(flattened,effectiveHeight,5000,token);
         var after=MeasureOverhang(layers,settings.OverhangDegrees,token);
-        var planar=B3DLayerPathPlanner.Plan(layers,new(settings.LineWidthMm,2,3,3,
-            settings.SolidInfill?settings.LineWidthMm:settings.LineWidthMm*6,settings.LineWidthMm,45,true,settings.SolidInfill?settings.LineWidthMm*0.5:0),token);
+        var planar=B3DLayerPathPlanner.Plan(layers,new(settings.LineWidthMm,settings.WallCount,settings.BottomLayers,settings.TopLayers,
+            settings.SolidInfill?settings.LineWidthMm:Math.Min(100,settings.LineWidthMm*100/settings.InfillPercent),settings.LineWidthMm,45,true,settings.SolidInfill?settings.LineWidthMm*0.5:0),token);
         var issues=new List<B3DNonplanarIssue>();var codes=new HashSet<string>();
         void Issue(string code,string message,bool blocking=true)
         {if(codes.Add(code))issues.Add(new(code,message,blocking));}

@@ -28,7 +28,7 @@ function Launch($dir) {
         Start-Sleep -Milliseconds 500
         $app.Refresh()
         if($app.HasExited){throw 'Aplikacia sa predcasne ukoncila.'}
-        if($app.MainWindowHandle -ne 0){return}
+        if($app.MainWindowHandle -ne 0){Write-Host $app.MainWindowTitle;return}
     }
     Write-Warning 'Okno sa zatial nezobrazilo. Proces stale bezi.'
     exit 0
@@ -42,17 +42,17 @@ try {
     $items=(ReadApi "$api/artifacts?per_page=100").artifacts
     $found=$null
     foreach($a in $items){
-        if($a.expired -or $a.name -notmatch '^B3D-SmartPrint-.*DEV-win-x64$' -or $a.workflow_run.head_repository_id -ne 1485164421 -or $a.workflow_run.head_branch -notmatch '^(dev/[^/]+|main)$'){continue}
+        if($a.expired -or $a.name -notmatch '^B3D-SmartPrint-.*DEV-win-x64$' -or $a.workflow_run.head_repository_id -ne 1485164421 -or $a.workflow_run.head_branch -ne 'dev/1.7-stl-orca-preview'){continue}
         $run=ReadApi "$api/runs/$([long]$a.workflow_run.id)"
         if($run.workflow_id -eq 442442637 -and $run.conclusion -eq 'success' -and $run.head_sha -eq $a.workflow_run.head_sha){$found=$a;break}
     }
     if(!$found){throw 'Ziadny dostupny uspesny DEV balik.'}
     $id=[long]$found.id
-    if($old -and [long]$old.Name -ge $id){Launch $old.FullName;exit 0}
+    if($old -and [long]$old.Name -eq $id){Launch $old.FullName;exit 0}
     $tmp=Join-Path $root ([guid]::NewGuid().ToString('N'))
     [IO.Directory]::CreateDirectory($tmp) | Out-Null
     $zip=Join-Path $tmp 'build.zip'
-    Write-Host "Stahujem DEV $id..."
+    Write-Host "Stahujem DEV build $($run.run_number).$($run.run_attempt) (balik $id)..."
     $info=New-Object Diagnostics.ProcessStartInfo
     $info.FileName=$gh
     $info.Arguments="api $api/artifacts/$id/zip"

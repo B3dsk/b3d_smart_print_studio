@@ -13,7 +13,7 @@ using B3D.SmartPrint.Modules.Printing;
 
 namespace B3D.SmartPrint;
 
-public sealed class B3DNonplanarPreviewWindow : Window
+public sealed class B3DPrintPreview : UserControl
 {
     readonly B3DPrintJob job;
     readonly B3DBambuCarrier? carrier;
@@ -27,7 +27,7 @@ public sealed class B3DNonplanarPreviewWindow : Window
     readonly CheckBox allLayers=new(){Content="Predchádzajúce vrstvy",IsChecked=true,Foreground=Brushes.LightGray,Margin=new Thickness(12,4,12,4)};
     readonly TextBlock info=new(){Foreground=Brushes.White,Margin=new Thickness(8),TextWrapping=TextWrapping.Wrap};
     readonly TextBox codeContext=new(){IsReadOnly=true,FontFamily=new FontFamily("Consolas"),FontSize=12,
-        Background=new SolidColorBrush(Color.FromRgb(18,30,45)),Foreground=Brushes.LightGray,Height=140,
+        Background=new SolidColorBrush(Color.FromRgb(18,30,45)),Foreground=Brushes.LightGray,Height=88,
         VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
     readonly ComboBox playbackSpeed=new(){Width=85,SelectedIndex=1};
     readonly Button play=new(){Content="▶ Prehrať",Margin=new Thickness(4)};
@@ -41,22 +41,22 @@ public sealed class B3DNonplanarPreviewWindow : Window
     bool updating,playing;
     Point? dragPoint;Vector pan;
 
-    public B3DNonplanarPreviewWindow(B3DPrintJob value,B3DBambuCarrier? bambuCarrier=null)
+    public B3DPrintPreview(B3DPrintJob value,B3DBambuCarrier? bambuCarrier=null)
     {
-        job=value;carrier=bambuCarrier;Title="B3D • VO VÝVOJI • priebeh tlače a export G-code";Width=1250;Height=900;MinWidth=800;MinHeight=600;
+        job=value;carrier=bambuCarrier;
         Background=new SolidColorBrush(Color.FromRgb(13,22,35));
         lines=job.Gcode.Split('\n');times=new double[job.Moves.Count+1];
         for(int i=0;i<job.Moves.Count;i++)times[i+1]=times[i]+job.Moves[i].DurationSeconds;
         layerEnds=job.Moves.Where(m=>m.LayerIndex>=0&&m.Kind==B3DMotionKind.Extrude)
             .GroupBy(m=>m.LayerIndex).ToDictionary(g=>g.Key,g=>g.Max(m=>m.Index)+1);
         step.Maximum=job.Moves.Count;layer.Maximum=Math.Max(0,layerEnds.Keys.DefaultIfEmpty(0).Max());
-        var root=new DockPanel();Content=root;var controls=new StackPanel{Margin=new Thickness(12)};
+        var root=new DockPanel();Content=root;var controls=new StackPanel{Margin=new Thickness(6)};
         DockPanel.SetDock(controls,Dock.Top);root.Children.Add(controls);
         var state=new TextBlock{Text=job.ExportAllowed?"Kontroly zadaného profilu prešli • "+job.Profile.Name+(carrier is null?"":"\nNáhľad: vložené B3D dráhy. Štart/AMS a ukončenie Studio nie sú simulované. Obrázky a odhady v 3MF sú referenčné."):
             "Export odmietnutý: "+string.Join(", ",job.Issues.Where(i=>i.Blocking).Select(i=>i.Code)),
             Foreground=job.ExportAllowed?Brushes.LightGreen:Brushes.LightSalmon,TextWrapping=TextWrapping.Wrap};
         controls.Children.Add(state);
-        controls.Children.Add(new TextBlock{Text="Posuvník a prehrávanie používajú pohyby zapísané v G-code. Čas nezahŕňa ohrev ani zrýchľovanie.",
+        controls.Children.Add(new TextBlock{Text=$"Trvanie pohybov {job.Seconds/60:0.0} min • {job.Moves.Where(m=>m.Kind==B3DMotionKind.Extrude).Sum(m=>m.FilamentDelta)/1000:0.00} m filamentu • bez ohrevu a zrýchľovania",
             Foreground=Brushes.LightGray,TextWrapping=TextWrapping.Wrap});
         var buttons=new WrapPanel();controls.Children.Add(buttons);buttons.Children.Add(play);
         foreach(var speed in new[]{"1×","5×","20×","100×"})playbackSpeed.Items.Add(speed);
@@ -69,12 +69,15 @@ public sealed class B3DNonplanarPreviewWindow : Window
         fit.Click+=(_,_)=>{pan=new Vector();zoom.Value=1;Draw();};buttons.Children.Add(fit);
         controls.Children.Add(info);
         controls.Children.Add(new TextBlock{Text="Priebeh po jednotlivých pohyboch",Foreground=Brushes.LightGray});controls.Children.Add(step);
-        controls.Children.Add(new TextBlock{Text="Vrstva: zvislý posuvník vpravo",Foreground=Brushes.LightGray});
+        var legend=new WrapPanel();
+        foreach(var item in new[]{("Vonkajšia stena",Brushes.DeepSkyBlue),("Vnútorná stena",Brushes.Turquoise),("Plná výplň",Brushes.Orange),("Výplň",Brushes.LightGreen),("Presun",Brushes.SlateGray)})
+            legend.Children.Add(new TextBlock{Text=item.Item1,Foreground=item.Item2,Margin=new Thickness(6,2,6,2)});
+        controls.Children.Add(legend);
         var camera=new Grid();for(int i=0;i<3;i++)camera.ColumnDefinitions.Add(new ColumnDefinition());controls.Children.Add(camera);
         void CameraControl(string text,Slider slider,int column)
         {var panel=new StackPanel();panel.Children.Add(new TextBlock{Text=text,Foreground=Brushes.LightGray});panel.Children.Add(slider);Grid.SetColumn(panel,column);camera.Children.Add(panel);}
         CameraControl("Otočenie",angle,0);CameraControl("Elevácia",elevation,1);CameraControl("Priblíženie",zoom,2);
-        DockPanel.SetDock(codeContext,Dock.Bottom);root.Children.Add(codeContext);
+        var details=new Expander{Header="G-code • aktuálny pohyb",Foreground=Brushes.LightGray,Content=codeContext};DockPanel.SetDock(details,Dock.Bottom);root.Children.Add(details);
         var scene=new Grid();scene.ColumnDefinitions.Add(new ColumnDefinition());scene.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(36)});
         layer.Orientation=Orientation.Vertical;layer.Width=32;Grid.SetColumn(layer,1);scene.Children.Add(canvas);scene.Children.Add(layer);root.Children.Add(scene);
         step.PreviewMouseDown+=(_,_)=>Pause();step.PreviewKeyDown+=(_,_)=>Pause();
@@ -89,7 +92,7 @@ public sealed class B3DNonplanarPreviewWindow : Window
         canvas.SizeChanged+=(_,_)=>Draw();Loaded+=(_,_)=>{step.Value=job.Moves.Count;Draw();};
         play.Click+=(_,_)=>{if(playing)Pause();else Start();};timer.Tick+=(_,_)=>Tick();
         playbackSpeed.SelectionChanged+=(_,_)=>{if(playing){playStart=times[(int)step.Value];watch.Restart();}};
-        Closed+=(_,_)=>{timer.Stop();watch.Stop();};
+        Unloaded+=(_,_)=>Pause();
     }
     void Export()
     {
@@ -100,7 +103,7 @@ public sealed class B3DNonplanarPreviewWindow : Window
         catch(Exception ex){MessageBox.Show(ex.Message,"Export zlyhal");}
     }
     void Start(){if(step.Value>=job.Moves.Count)step.Value=0;playStart=times[(int)step.Value];watch.Restart();playing=true;play.Content="❚❚ Pozastaviť";timer.Start();}
-    void Pause(){playing=false;timer.Stop();watch.Stop();play.Content="▶ Prehrať";}
+    public void Pause(){playing=false;timer.Stop();watch.Stop();play.Content="▶ Prehrať";}
     void Tick()
     {
         double speed=new[]{1.0,5,20,100}[Math.Clamp(playbackSpeed.SelectedIndex,0,3)];
@@ -155,5 +158,14 @@ public sealed class B3DNonplanarPreviewWindow : Window
             $"X {move.To.X:0.###}  Y {move.To.Y:0.###}  Z {move.To.Z:0.###} mm • ΔE {move.FilamentDelta:0.######} mm • {move.Speed:0.##} mm/s • čas pohybov {times[count]/60:0.##}/{times[^1]/60:0.##} min";
         int first=Math.Max(0,move.GcodeLine-5);
         codeContext.Text=string.Join("\n",lines.Skip(first).Take(10).Select((text,i)=>(first+i+1==move.GcodeLine?"▶ ":"  ")+(first+i+1)+": "+text));
+    }
+}
+
+public sealed class B3DNonplanarPreviewWindow : Window
+{
+    public B3DNonplanarPreviewWindow(B3DPrintJob job,B3DBambuCarrier? carrier=null)
+    {
+        Title="B3D • VO VÝVOJI • náhľad tlače";Width=1150;Height=850;MinWidth=700;MinHeight=550;
+        Content=new B3DPrintPreview(job,carrier);
     }
 }

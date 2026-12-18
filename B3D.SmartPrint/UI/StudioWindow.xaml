@@ -24,102 +24,30 @@
   </Style>
  </Window.Resources>
  <DockPanel>
-  <Border DockPanel.Dock="Top" Background="{DynamicResource PanelBg}" Padding="16,12"><DockPanel><StackPanel DockPanel.Dock="Left"><TextBlock x:Name="AppTitle" Text="B3D  SMARTPRINT STUDIO" FontSize="22" FontWeight="Bold" Foreground="#72BEFF"/><TextBlock x:Name="AppSubtitle" Text="Native Windows • C#/.NET 8 • G-code bezpečnostný editor" Foreground="#AFBFD0"/></StackPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="Vzhľad" VerticalAlignment="Center"/><ComboBox x:Name="ThemeSelect" Width="145" SelectionChanged="ChangeTheme"><ComboBoxItem Content="Dark Pro" IsSelected="True"/><ComboBoxItem Content="Light Pro"/><ComboBoxItem Content="Graphite Blue"/><ComboBoxItem Content="Midnight Neon"/><ComboBoxItem Content="Neutral Gray"/></ComboBox><TextBlock Text="Jazyk" VerticalAlignment="Center"/><ComboBox x:Name="LanguageSelect" Width="122" SelectionChanged="ChangeLanguage"><ComboBoxItem Content="SK" IsSelected="True"/><ComboBoxItem Content="EN"/><ComboBoxItem Content="CZ"/><ComboBoxItem Content="DE"/><ComboBoxItem Content="PL"/><ComboBoxItem Content="FR"/><ComboBoxItem Content="ES"/><ComboBoxItem Content="IT"/><ComboBoxItem Content="HU"/></ComboBox><TextBlock x:Name="AlphaWarning" Text="VO VÝVOJI" VerticalAlignment="Center" Foreground="#FFC16E" HorizontalAlignment="Right"/></StackPanel></DockPanel></Border>
-  <Border DockPanel.Dock="Top" Background="#522B10" Padding="8"><TextBlock x:Name="DevBanner" Text="VO VÝVOJI • NEFUNKČNÝ A NEDOKONČENÝ PROTOTYP" Foreground="#FFF1DA" FontWeight="Bold" TextWrapping="Wrap"/></Border>
+  <Border DockPanel.Dock="Top" Background="{DynamicResource PanelBg}" Padding="12,7"><DockPanel><StackPanel DockPanel.Dock="Left"><TextBlock x:Name="AppTitle" Text="B3D  SMARTPRINT STUDIO" FontSize="19" FontWeight="Bold" Foreground="#72BEFF"/><TextBlock x:Name="AppSubtitle" Text="FDM • vlastné slicovacie jadro" Foreground="#AFBFD0"/></StackPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="Vzhľad" VerticalAlignment="Center"/><ComboBox x:Name="ThemeSelect" Width="145" SelectionChanged="ChangeTheme"><ComboBoxItem Content="Dark Pro" IsSelected="True"/><ComboBoxItem Content="Light Pro"/><ComboBoxItem Content="Graphite Blue"/><ComboBoxItem Content="Midnight Neon"/><ComboBoxItem Content="Neutral Gray"/></ComboBox><TextBlock Text="Jazyk" VerticalAlignment="Center"/><ComboBox x:Name="LanguageSelect" Width="122" SelectionChanged="ChangeLanguage"><ComboBoxItem Content="SK" IsSelected="True"/><ComboBoxItem Content="EN"/><ComboBoxItem Content="CZ"/><ComboBoxItem Content="DE"/><ComboBoxItem Content="PL"/><ComboBoxItem Content="FR"/><ComboBoxItem Content="ES"/><ComboBoxItem Content="IT"/><ComboBoxItem Content="HU"/></ComboBox><TextBlock x:Name="BuildLabel" Text="DEV build —" VerticalAlignment="Center" FontWeight="Bold" Foreground="#72BEFF"/><TextBlock x:Name="AlphaWarning" Text="VO VÝVOJI" VerticalAlignment="Center" Foreground="#FFC16E" HorizontalAlignment="Right"/></StackPanel></DockPanel></Border>
+  <Border DockPanel.Dock="Top" Background="#522B10" Padding="5"><TextBlock x:Name="DevBanner" Text="VO VÝVOJI • NEFUNKČNÝ A NEDOKONČENÝ PROTOTYP" Foreground="#FFF1DA" FontWeight="Bold" TextWrapping="Wrap"/></Border>
   <StatusBar DockPanel.Dock="Bottom" Background="{DynamicResource PanelBg}"><TextBlock x:Name="Status" Text="Vývojová verzia" Foreground="White"/></StatusBar>
   <TabControl Background="{DynamicResource WindowBg}" Foreground="{DynamicResource TextFg}" Margin="8">
-   <TabItem x:Name="GcodeTab" Header="G-code Studio"><Grid Margin="10"><Grid.ColumnDefinitions><ColumnDefinition Width="325"/><ColumnDefinition Width="*"/><ColumnDefinition Width="350"/></Grid.ColumnDefinitions>
-    <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto"><StackPanel>
-      <GroupBox Header="Zdroj G-kódu"><StackPanel><Button x:Name="OpenGcodeButton" Content="Otvoriť G-code" Click="OpenGcode"/><TextBlock x:Name="FileLabel" Text="Žiadny súbor" TextWrapping="Wrap"/><TextBlock Text="Existujúci kód zo slicera. Nekonvertuje sa do univerzálneho formátu." TextWrapping="Wrap" Foreground="#A3BED3"/></StackPanel></GroupBox>
-      <GroupBox Header="Profil stroja"><StackPanel><TextBlock Text="Typ firmvéru"/><ComboBox x:Name="Firmware"><ComboBoxItem Content="Neoverený – export blokovaný" IsSelected="True"/><ComboBoxItem Content="Marlin / RepRap (manuálne overený)"/><ComboBoxItem Content="Klipper (manuálne overený)"/></ComboBox><TextBlock Text="Maximálna teplota podložky (°C)"/><TextBox x:Name="MaxBed" Text="110"/><TextBlock Text="Upozornenie: profil je iba ručné vyhlásenie, nie certifikácia." TextWrapping="Wrap" Foreground="#FFC16E"/></StackPanel></GroupBox>
-      <GroupBox Header="Chladenie po tlači"><StackPanel><TextBlock Text="Etapy: teplota °C, čas sekúnd (jeden riadok na etapu)" TextWrapping="Wrap"/><TextBox x:Name="Stages" Height="155" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Text="100,120&#10;90,120&#10;80,120" FontFamily="Consolas"/><Button Content="Vytvoriť upravenú kópiu" Click="ModifyCode"/><Button x:Name="SimulateButton" Content="Simulovať a porovnať" Click="SimulateCode" Background="#276A54"/><Button x:Name="ExportButton" Content="Exportovať až po simulácii" Click="ExportCode" Background="#73542C"/><TextBlock Text="Výstup sa nikdy neprepíše cez pôvodný súbor." Foreground="#A4C0D5" TextWrapping="Wrap"/></StackPanel></GroupBox>
-    </StackPanel></ScrollViewer>
-    <Grid Grid.Column="1" Margin="6"><Grid.RowDefinitions><RowDefinition Height="3*"/><RowDefinition Height="2*"/></Grid.RowDefinitions>
-      <GroupBox Header="G-code Viewer • projekcia XY • extrúzia modrá / presun sivý"><Grid Background="#080F19"><Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Canvas x:Name="CanvasPreview" ClipToBounds="True" SizeChanged="CanvasSizeChanged"/><Border VerticalAlignment="Top" Background="#18293B" Opacity="0.95" Padding="8" HorizontalAlignment="Left"><TextBlock x:Name="PreviewLabel" Text="Načítaj G-code a spusti simuláciu" Foreground="White"/></Border><Slider Grid.Row="1" x:Name="GcodeProgress" Minimum="0" Maximum="1" Value="1" IsEnabled="False" Margin="8" ValueChanged="GcodeProgressChanged"/></Grid></GroupBox>
-      <GroupBox Grid.Row="1" Header="G-code • upravená verzia"><TextBox x:Name="CodeView" FontFamily="Consolas" FontSize="11" AcceptsReturn="True" AcceptsTab="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextChanged="CodeChanged"/></GroupBox>
-    </Grid>
-    <Grid Grid.Column="2" Margin="6"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-     <GroupBox Header="Výsledok simulácie"><StackPanel><TextBlock x:Name="Summary" Text="Bez výsledku" TextWrapping="Wrap"/><TextBlock Text="Čas z G0/G1 je približný. Pauzy G4 sú pripočítané presne podľa príkazu. Teplota je cieľ, nie senzor." TextWrapping="Wrap" Foreground="#A8BBCF"/></StackPanel></GroupBox>
-     <GroupBox Grid.Row="1" Header="Časová os udalostí"><ListBox x:Name="Events" Background="#111D2B" Foreground="#DBE9F6" BorderThickness="0" FontFamily="Consolas" FontSize="11"/></GroupBox>
-     <GroupBox Grid.Row="2" Header="Kontroly a upozornenia"><TextBox x:Name="Warnings" Background="#111D2B" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/></GroupBox>
-    </Grid>
-   </Grid></TabItem>
-   <TabItem Header="B3D Slicer • vlastné jadro"><Grid Margin="12"><Grid.ColumnDefinitions><ColumnDefinition Width="360"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
-     <GroupBox Header="Vstup a tlačové vrstvy"><StackPanel>
-      <Button Content="Otvoriť STL / 3MF pre B3D slicer" Click="OpenNonplanarStl"/>
-      <TextBlock x:Name="NonplanarModelText" Text="Použije sa aktívny model z Model Studio, položený na Z=0." TextWrapping="Wrap"/>
-      <local:B3DMeshReductionPanel x:Name="NonplanarReductionPanel"/>
-      <TextBlock Text="Režim B3D slicera (bez Orca)"/><ComboBox x:Name="NpObjective" SelectedIndex="0"><ComboBoxItem Content="Rovinné vrstvy"/><ComboBoxItem Content="Nonplanar • konformálne horné povrchy"/><ComboBoxItem Content="Nonplanar • redukcia podpier"/></ComboBox>
-      <CheckBox x:Name="NpSolidPrint" Content="Plná výplň (prvý exportný režim)" IsChecked="True" Foreground="{DynamicResource TextFg}" Margin="4"/>
-      <TextBlock Text="Výška vrstvy (mm)"/><TextBox x:Name="NpLayer" Text="0.2"/>
-      <TextBlock Text="Šírka stopy (mm)"/><TextBox x:Name="NpWidth" Text="0.42"/>
-      <TextBlock Text="Maximálna deformácia (mm)"/><TextBox x:Name="NpOffset" Text="1.5"/>
-      <TextBlock Text="Výška plynulého prechodu od podložky (mm)" TextWrapping="Wrap"/><TextBox x:Name="NpTransition" Text="4"/>
-      <TextBlock Text="Maximálny sklon dráhy (°)"/><TextBox x:Name="NpSlope" Text="12"/>
-      <TextBlock Text="Filament (mm) / depozícia (mm/s) / prietok (mm³/s)" TextWrapping="Wrap"/>
-      <WrapPanel><TextBox x:Name="NpFilament" Text="1.75" Width="85"/><TextBox x:Name="NpFeed" Text="30" Width="85"/><TextBox x:Name="NpFlow" Text="8" Width="85"/></WrapPanel>
-      <TextBlock Text="Max. rýchlosť osi Z (mm/s)"/><TextBox x:Name="NpZSpeed" Text="5"/>
-     </StackPanel></GroupBox>
-     <GroupBox Header="Obálka trysky • zmerané rozmery"><StackPanel>
-      <TextBlock Text="Východiskové hodnoty sú ukážkové. Nie sú profilom Bambu/Prusa ani zárukou priechodnosti hotendu." Foreground="#FFC16E" TextWrapping="Wrap"/>
-      <TextBlock Text="Polomer špičky (mm)"/><TextBox x:Name="NpTipRadius" Text="0.25"/>
-      <TextBlock Text="Polomer tela (mm)"/><TextBox x:Name="NpBodyRadius" Text="5"/>
-      <TextBlock Text="Výška začiatku obálky nad špičkou (mm)" TextWrapping="Wrap"/><TextBox x:Name="NpBodyStart" Text="0.1"/>
-      <TextBlock Text="Výška plného polomeru tela (mm)"/><TextBox x:Name="NpBodyTop" Text="8"/>
-      <CheckBox x:Name="NpMeasured" Content="Rozmery mám potvrdené meraním" Foreground="{DynamicResource TextFg}" Margin="4"/>
-     </StackPanel></GroupBox>
-     <GroupBox Header="Export • tlačiareň"><StackPanel>
-      <ComboBox x:Name="NpPrinter" SelectedIndex="0" SelectionChanged="NonplanarPrinterChanged"><ComboBoxItem Content="Generic Marlin"/><ComboBoxItem Content="Bambu Lab P1S • 0.4 mm"/><ComboBoxItem Content="Bambu Lab H2S • 0.4 mm"/></ComboBox>
-      <Button Content="Načítať naslicovanú referenciu Bambu Studio…" Click="LoadBambuCarrier"/>
-      <TextBlock x:Name="BambuCarrierText" Text="Bambu: načítaj .gcode.3mf s rovnakým modelom a polohou. Jeden materiál; bez podpier, brimu, skirtu a smooth timelapse." TextWrapping="Wrap" Foreground="#FFC16E"/>
-      <CheckBox x:Name="BambuSameModel" Content="Referencia má rovnaký model, polohu, trysku, podložku, materiál a AMS slot" Foreground="{DynamicResource TextFg}" Margin="4"/>
-      <TextBlock Text="Bambu použije rozmery zvoleného stroja a pôvodné teploty/AMS zo Studio súboru. Model umiestni Y ≥ 20 mm. Náhľad simuluje vložené dráhy; štart a ukončenie sú prevzaté zo Studio." TextWrapping="Wrap"/>
-      <TextBlock Text="Podložka X / Y / max. Z (mm)"/>
-      <WrapPanel><TextBox x:Name="PrintBedX" Text="200" Width="85"/><TextBox x:Name="PrintBedY" Text="200" Width="85"/><TextBox x:Name="PrintMaxZ" Text="200" Width="85"/></WrapPanel>
-      <Button Content="Zobraziť rozmery tejto podložky" Click="ApplyPlate"/><TextBlock Text="Dodatočný posun pri exporte X / Y (mm)"/><WrapPanel><TextBox x:Name="PrintOffsetX" Text="0" Width="100"/><TextBox x:Name="PrintOffsetY" Text="0" Width="100"/></WrapPanel>
-      <TextBlock Text="Tryska / podložka (°C)"/><WrapPanel><TextBox x:Name="PrintNozzleTemp" Text="220" Width="100"/><TextBox x:Name="PrintBedTemp" Text="60" Width="100"/></WrapPanel>
-      <TextBlock Text="Retrakcia (mm) / rýchlosť retrakcie (mm/s)" TextWrapping="Wrap"/><WrapPanel><TextBox x:Name="PrintRetract" Text="0.6" Width="100"/><TextBox x:Name="PrintRetractSpeed" Text="25" Width="100"/></WrapPanel>
-      <TextBlock Text="Výška bezpečného prejazdu nad tlačou (mm)" TextWrapping="Wrap"/><TextBox x:Name="PrintClearance" Text="2"/>
-      <TextBlock Text="Ventilátor od druhej vrstvy (%)"/><TextBox x:Name="PrintFan" Text="100"/>
-      <CheckBox x:Name="PrintConfirmed" Content="Potvrdzujem limity stroja, materiál a rozmery hotendu" Foreground="{DynamicResource TextFg}" Margin="4"/>
-     </StackPanel></GroupBox>
-     <Button x:Name="NonplanarRunButton" Content="Naslicovať vlastným jadrom B3D" Click="RunNonplanar"/>
-     <Button Content="Otvoriť B3D G-code na prehrávanie" Click="OpenNonplanarPlayback"/>
-     <Button x:Name="NonplanarReportButton" Content="Uložiť report výpočtu (JSON)" Click="SaveNonplanarReport" IsEnabled="False"/>
-     <Button x:Name="NonplanarCancelButton" Content="Zrušiť slicovanie" Click="CancelNonplanar" IsEnabled="False"/>
-     <ProgressBar x:Name="NonplanarProgress" Height="10" Margin="4"/>
-     <TextBlock x:Name="NonplanarStage" Text="Pripravené" TextWrapping="Wrap"/>
-    </StackPanel></ScrollViewer>
-    <Grid Grid.Column="1" Margin="12,0,0,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="160"/></Grid.RowDefinitions>
-     <StackPanel><TextBlock Text="B3D Slicer • vstupný model" FontSize="24" FontWeight="Bold"/><TextBlock x:Name="NonplanarInputInfo" Text="Zatiaľ nie je načítaný model. Otvor STL alebo ho načítaj v Model Studio." TextWrapping="Wrap"/>
-      <WrapPanel><Button Content="Prispôsobiť model" Click="FitModel"/><Button Content="Pohľad zhora" Click="TopModel"/><Button Content="Položiť na podložku Z=0" Click="PlaceOnBed"/><Button Content="Vycentrovať na podložke" Click="CenterModel"/></WrapPanel>
-     </StackPanel>
-     <TextBlock Grid.Row="1" x:Name="NonplanarSummary" Text="Vstupný model sa zobrazí pred výpočtom aj bez referencie Bambu. Po výpočte sa výsledné dráhy otvoria v prehrávači. Nepodopreté pohyby a kolízie blokujú export." TextWrapping="Wrap" Margin="4,6" MaxHeight="220"/>
-     <GroupBox Grid.Row="2" Header="Ľavé: orbit • pravé: posun XY • stredné: pan • koliesko: zoom"><Grid x:Name="NonplanarSurface" Background="Transparent" AllowDrop="True" PreviewDragOver="ModelDragOver" Drop="ModelDrop" PreviewMouseDown="ModelMouseDown" PreviewMouseMove="ModelMouseMove" PreviewMouseUp="ModelMouseUp" PreviewMouseWheel="ModelMouseWheel" LostMouseCapture="ModelLostCapture">
-      <Viewport3D x:Name="NonplanarViewport" ClipToBounds="True" SizeChanged="ModelViewportSizeChanged">
-       <Viewport3D.Camera><PerspectiveCamera Position="180,160,160" LookDirection="-180,-160,-160" UpDirection="0,0,1" FieldOfView="50"/></Viewport3D.Camera>
-       <ModelVisual3D><ModelVisual3D.Content><AmbientLight Color="#C0C0C0"/></ModelVisual3D.Content></ModelVisual3D><ModelVisual3D><ModelVisual3D.Content><DirectionalLight Color="White" Direction="-1,-1,-2"/></ModelVisual3D.Content></ModelVisual3D>
-      </Viewport3D>
-      <TextBlock x:Name="NonplanarViewLabel" Text="Načítaj STL pre náhľad" TextWrapping="Wrap" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" Foreground="{DynamicResource TextFg}" Background="{DynamicResource PanelBg}" Padding="8"/>
-     </Grid></GroupBox>
-     <GroupBox Grid.Row="3" Header="Kontroly a výsledok výpočtu"><TextBox x:Name="NonplanarIssues" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" FontFamily="Consolas"/></GroupBox>
-    </Grid>
-   </Grid></TabItem>
-   <TabItem x:Name="ModelTab" IsSelected="True" Header="Model Studio • STL"><Grid Margin="12"><Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-    <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto"><StackPanel>
-     <GroupBox Header="STL model"><StackPanel><Button x:Name="OpenStlButton" Content="Otvoriť STL / 3MF" Click="OpenStl"/><TextBlock x:Name="ModelName" Text="Žiadny model" TextWrapping="Wrap"/><TextBlock x:Name="ModelInfo" Text="Import STL (ASCII / binary)." TextWrapping="Wrap"/></StackPanel></GroupBox>
-     <GroupBox Header="Porovnanie šiestich polôh"><StackPanel>
+   <TabItem x:Name="ModelTab" Header="Pracovná plocha" IsSelected="True">
+    <Grid Margin="8">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="278"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/><ColumnDefinition Width="6"/><ColumnDefinition Width="330"/></Grid.ColumnDefinitions>
+     <Border Grid.ColumnSpan="5" Background="{DynamicResource PanelBg}" CornerRadius="8" Padding="6" Margin="0,0,0,8">
+      <DockPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button x:Name="PrepareModeButton" Content="Príprava" Click="ShowPrepare"/><Button x:Name="PreviewModeButton" Content="Náhľad tlače" Click="ShowPrintPreview" IsEnabled="False"/><Button x:Name="WorkspaceSlice" Content="NASLICOVAŤ" Click="RunNonplanar" Background="#16856C" FontWeight="Bold"/></StackPanel><WrapPanel><Button Content="+ Model" Click="OpenStl"/><Button Content="Odstrániť" Click="RemoveModel"/><Button Content="Na stred" Click="CenterModel"/><Button Content="Na Z=0" Click="PlaceOnBed"/><Button Content="Fit" Click="FitModel"/><Button Content="Diel" Click="FocusModel"/><Button Content="Top" Click="TopModel"/><Button Content="Iso" Click="IsoModel"/></WrapPanel></DockPanel>
+     </Border>
+     <Border Grid.Row="1" Background="{DynamicResource PanelBg}" CornerRadius="8" Padding="5"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+     <GroupBox Header="Objekt"><StackPanel><Button x:Name="OpenStlButton" Content="Otvoriť STL / 3MF" Click="OpenStl"/><TextBlock x:Name="ModelName" FontWeight="SemiBold" Text="Žiadny model" TextWrapping="Wrap"/><TextBlock x:Name="ModelInfo" Text="Import STL (ASCII / binary)." TextWrapping="Wrap"/></StackPanel></GroupBox>
+     <Expander Header="Orientácia a riziko podpier" Margin="4"><StackPanel>
       <TextBlock x:Name="ProtectedLabel" Text="Shift + klik na rovinnú plochu" TextWrapping="Wrap"/>
       <CheckBox x:Name="CompareCavities" Content="Zahrnúť riziko uzavretých dutín (pomalšie)" Foreground="{DynamicResource TextFg}" Margin="4" IsChecked="True"/>
       <Button Content="Porovnať 6 orientácií" Click="CompareOrientation"/>
       <ListBox x:Name="Orientations" MaxHeight="185" ScrollViewer.HorizontalScrollBarVisibility="Disabled"><ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Summary}" Foreground="Black" TextWrapping="Wrap"/></DataTemplate></ListBox.ItemTemplate></ListBox>
       <TextBlock Text="Plochy v mm² podľa orientácie stien STL. Previs zahŕňa aj možné mosty. Pre hmotnosť podpier diel naslicuj." TextWrapping="Wrap"/>
       <Button Content="Použiť vybranú polohu" Click="ApplyOrientation"/>
-     </StackPanel></GroupBox>
+     </StackPanel></Expander>
      <Button Content="Rýchly náhľad rezov STL…" Click="OpenSections"/>
-     <local:B3DMeshReductionPanel x:Name="ModelReductionPanel"/>
-     <GroupBox Header="Transformácia • od posledného umiestnenia"><StackPanel><TextBlock Text="Posun X, Y, Z (mm)"/><TextBox x:Name="MoveX" Text="0"/><TextBox x:Name="MoveY" Text="0"/><TextBox x:Name="MoveZ" Text="0"/><TextBlock Text="Rotácia X, Y, Z (stupne)"/><TextBox x:Name="RotX" Text="0"/><TextBox x:Name="RotY" Text="0"/><TextBox x:Name="RotZ" Text="0"/><TextBlock Text="Mierka (násobok)"/><TextBox x:Name="ScaleModel" Text="1"/><Button Content="Použiť transformáciu" Click="TransformModel"/><Button Content="Položiť na podložku Z=0" Click="PlaceOnBed"/><Button Content="Vycentrovať na podložke" Click="CenterModel"/><Button Content="Vrátiť zmeny" Click="ResetModel"/><TextBlock Text="Geometrické nástroje (STL)" FontWeight="Bold" Margin="0,10,0,4"/><WrapPanel><Button Content="Split Bodies" Click="SplitBodies" ToolTip="Rozdelí nespojené sieťové telá do samostatných STL"/><Button Content="Mirror X" Click="MirrorX"/><Button Content="Mirror Y" Click="MirrorY"/><Button Content="Mirror Z" Click="MirrorZ"/></WrapPanel><Button Content="B3D Engine • Rezy vrstiev" Click="PreviewSlices" ToolTip="Skutočné geometrické rezy STL, nie výrobný G-code"/><GroupBox Header="B3D Native Slicer • Vývojový náhľad">
+     <Expander Header="Redukcia siete" Margin="4"><local:B3DMeshReductionPanel x:Name="ModelReductionPanel"/></Expander>
+     <GroupBox Header="Transformácia • od posledného umiestnenia"><StackPanel><TextBlock Text="Posun X, Y, Z (mm)"/><UniformGrid Columns="3"><TextBox x:Name="MoveX" Text="0"/><TextBox x:Name="MoveY" Text="0"/><TextBox x:Name="MoveZ" Text="0"/></UniformGrid><TextBlock Text="Rotácia X, Y, Z (stupne)"/><UniformGrid Columns="3"><TextBox x:Name="RotX" Text="0"/><TextBox x:Name="RotY" Text="0"/><TextBox x:Name="RotZ" Text="0"/></UniformGrid><TextBlock Text="Mierka (násobok)"/><TextBox x:Name="ScaleModel" Text="1"/><Button Content="Použiť transformáciu" Click="TransformModel"/><Button Content="Položiť na podložku Z=0" Click="PlaceOnBed"/><Button Content="Vycentrovať na podložke" Click="CenterModel"/><Button Content="Vrátiť zmeny" Click="ResetModel"/><TextBlock Text="Geometrické nástroje (STL)" FontWeight="Bold" Margin="0,10,0,4"/><WrapPanel><Button Content="Split Bodies" Click="SplitBodies" ToolTip="Rozdelí nespojené sieťové telá do samostatných STL"/><Button Content="Mirror X" Click="MirrorX"/><Button Content="Mirror Y" Click="MirrorY"/><Button Content="Mirror Z" Click="MirrorZ"/></WrapPanel><Button Content="B3D Engine • Rezy vrstiev" Click="PreviewSlices" ToolTip="Skutočné geometrické rezy STL, nie výrobný G-code"/><Expander Header="Pokročilý geometrický náhľad" IsExpanded="False" Margin="4">
       <StackPanel>
        <TextBlock Text="Výška vrstvy (mm)"/><TextBox x:Name="NativeLayerHeight" Text="0.2"/>
        <TextBlock Text="Šírka extrúznej čiary (mm)"/><TextBox x:Name="NativeLineWidth" Text="0.42"/>
@@ -138,10 +66,82 @@
        <TextBlock x:Name="NativeProgressText" Text="Pripravené" TextWrapping="Wrap"/>
        <TextBlock Text="Experimentálne: konkávne obrysy, otvory a viac oblastí. Žiadny výrobný G-code." TextWrapping="Wrap" Foreground="#FFC16E"/>
       </StackPanel>
-     </GroupBox><Button Content="Fit to Model" Click="FitModel"/><Button Content="Top View" Click="TopModel"/><Button Content="Isometric" Click="IsoModel"/><Button Content="Exportovať nový STL" Click="ExportStl" Background="#276A54"/></StackPanel></GroupBox>
-     <TextBlock Text="Natívny B3D vývojový náhľad počíta vybrané vrstvy, steny a výplne. Zatiaľ negeneruje výrobný G-code, podpery ani priamu tlač." TextWrapping="Wrap" Foreground="#FFC16E" Margin="8"/>
+     </Expander><Button Content="Fit to Model" Click="FitModel"/><Button Content="Top View" Click="TopModel"/><Button Content="Isometric" Click="IsoModel"/><Button Content="Exportovať nový STL" Click="ExportStl" Background="#276A54"/></StackPanel></GroupBox>
+
+    </StackPanel></ScrollViewer></Border>
+     <GridSplitter Grid.Row="1" Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="{DynamicResource WindowBg}"/>
+     <Grid Grid.Row="1" Grid.Column="2"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Grid x:Name="PrepareHost"><Border Background="#101B28" BorderBrush="{DynamicResource OutlineBrush}" BorderThickness="1" CornerRadius="8"><Grid x:Name="ModelSurface" Background="Transparent" AllowDrop="True" PreviewDragOver="ModelDragOver" Drop="ModelDrop" PreviewMouseDown="ModelMouseDown" PreviewMouseMove="ModelMouseMove" PreviewMouseUp="ModelMouseUp" PreviewMouseWheel="ModelMouseWheel" LostMouseCapture="ModelLostCapture"><Viewport3D x:Name="ModelViewport" ClipToBounds="True" SizeChanged="ModelViewportSizeChanged"><Viewport3D.Camera><PerspectiveCamera x:Name="ModelCamera" Position="180,160,160" LookDirection="-180,-160,-160" UpDirection="0,0,1" FieldOfView="50"/></Viewport3D.Camera><ModelVisual3D><ModelVisual3D.Content><AmbientLight Color="#909090"/></ModelVisual3D.Content></ModelVisual3D><ModelVisual3D><ModelVisual3D.Content><DirectionalLight Color="White" Direction="-1,-1,-2"/></ModelVisual3D.Content></ModelVisual3D></Viewport3D><TextBlock x:Name="ModelViewLabel" IsHitTestVisible="False" Text="Presuň sem STL / 3MF alebo otvor model" HorizontalAlignment="Left" VerticalAlignment="Top" Foreground="{DynamicResource TextFg}" Background="{DynamicResource PanelBg}" Padding="8"/></Grid></Border></Grid>
+      <ContentControl x:Name="PrintPreviewHost" Visibility="Collapsed"/>
+      <Border Grid.Row="1" Background="{DynamicResource PanelBg}" Padding="4" Margin="0,6,0,0" CornerRadius="6"><DockPanel><TextBlock DockPanel.Dock="Right" x:Name="PlateStatus" Text="200 × 200 mm" FontWeight="SemiBold"/><TextBlock Text="Ľavé: otáčanie  •  pravé: posun modelu  •  stredné: posun pohľadu  •  koliesko: zoom" TextWrapping="Wrap"/></DockPanel></Border>
+     </Grid>
+     <GridSplitter Grid.Row="1" Grid.Column="3" Width="6" HorizontalAlignment="Stretch" Background="{DynamicResource WindowBg}"/>
+     <Border Grid.Row="1" Grid.Column="4" Background="{DynamicResource PanelBg}" CornerRadius="8" Padding="5"><DockPanel>
+      <StackPanel DockPanel.Dock="Bottom"><TextBlock x:Name="NonplanarInputInfo" Visibility="Collapsed"/><TextBlock x:Name="NonplanarSummary" Text="Pripravené na slicovanie" TextWrapping="Wrap" MaxHeight="90"/><Expander Header="Podrobnosti a kontroly"><TextBox x:Name="NonplanarIssues" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="140"/></Expander><Button x:Name="NonplanarRunButton" Visibility="Collapsed" Content="Naslicovať B3D" Click="RunNonplanar" Background="#16856C"/>
+     <Expander Header="Report a načítanie G-code"><StackPanel><Button Content="Otvoriť B3D G-code na prehrávanie" Click="OpenNonplanarPlayback"/>
+     <Button x:Name="NonplanarReportButton" Content="Uložiť report výpočtu (JSON)" Click="SaveNonplanarReport" IsEnabled="False"/></StackPanel></Expander>
+     <Button x:Name="NonplanarCancelButton" Content="Zrušiť výpočet" Click="CancelNonplanar" IsEnabled="False"/>
+     <ProgressBar x:Name="NonplanarProgress" Height="10" Margin="4"/>
+     <TextBlock x:Name="NonplanarStage" Text="Pripravené" TextWrapping="Wrap"/>
+    </StackPanel><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+     <GroupBox Header="Tlačiareň a materiál"><StackPanel>
+      <ComboBox x:Name="NpPrinter" SelectedIndex="0" SelectionChanged="NonplanarPrinterChanged"><ComboBoxItem Content="Generic Marlin"/><ComboBoxItem Content="Bambu Lab P1S • 0.4 mm"/><ComboBoxItem Content="Bambu Lab H2S • 0.4 mm"/></ComboBox>
+      <Expander Header="Referencia Bambu (iba export Bambu)" Margin="4"><StackPanel><Button Content="Načítať naslicovanú referenciu Bambu Studio…" Click="LoadBambuCarrier"/>
+      <TextBlock x:Name="BambuCarrierText" Text="Bambu: načítaj .gcode.3mf s rovnakým modelom a polohou. Jeden materiál; bez podpier, brimu, skirtu a smooth timelapse." TextWrapping="Wrap" Foreground="#FFC16E"/>
+      <CheckBox x:Name="BambuSameModel" Content="Referencia má rovnaký model, polohu, trysku, podložku, materiál a AMS slot" Foreground="{DynamicResource TextFg}" Margin="4"/>
+      <TextBlock Text="Bambu použije rozmery zvoleného stroja a pôvodné teploty/AMS zo Studio súboru. Model umiestni Y ≥ 20 mm. Náhľad simuluje vložené dráhy; štart a ukončenie sú prevzaté zo Studio." TextWrapping="Wrap"/>
+      </StackPanel></Expander><TextBlock Text="Podložka X / Y / max. Z (mm)"/>
+      <WrapPanel><TextBox x:Name="PrintBedX" Text="200" Width="85"/><TextBox x:Name="PrintBedY" Text="200" Width="85"/><TextBox x:Name="PrintMaxZ" Text="200" Width="85"/></WrapPanel>
+      <Button Content="Zobraziť rozmery tejto podložky" Click="ApplyPlate"/><TextBlock Text="Dodatočný posun pri exporte X / Y (mm)"/><WrapPanel><TextBox x:Name="PrintOffsetX" Text="0" Width="100"/><TextBox x:Name="PrintOffsetY" Text="0" Width="100"/></WrapPanel>
+      <TextBlock Text="Tryska / podložka (°C)"/><WrapPanel><TextBox x:Name="PrintNozzleTemp" Text="220" Width="100"/><TextBox x:Name="PrintBedTemp" Text="60" Width="100"/></WrapPanel>
+      <Expander Header="Pokročilé pohyby" Margin="4"><StackPanel><TextBlock Text="Retrakcia (mm) / rýchlosť retrakcie (mm/s)" TextWrapping="Wrap"/><WrapPanel><TextBox x:Name="PrintRetract" Text="0.6" Width="100"/><TextBox x:Name="PrintRetractSpeed" Text="25" Width="100"/></WrapPanel>
+      <TextBlock Text="Výška bezpečného prejazdu nad tlačou (mm)" TextWrapping="Wrap"/><TextBox x:Name="PrintClearance" Text="2"/>
+      <TextBlock Text="Ventilátor od druhej vrstvy (%)"/><TextBox x:Name="PrintFan" Text="100"/>
+      </StackPanel></Expander><CheckBox x:Name="PrintConfirmed" Content="Potvrdzujem profil stroja" Foreground="{DynamicResource TextFg}" Margin="4"/>
+     </StackPanel></GroupBox><GroupBox Header="Proces tlače"><StackPanel>
+
+      <TextBlock x:Name="NonplanarModelText" Text="Žiadny model" TextWrapping="Wrap" Visibility="Collapsed"/>
+
+      <TextBlock Text="Režim B3D slicera (bez Orca)"/><ComboBox x:Name="NpObjective" SelectedIndex="0"><ComboBoxItem Content="Rovinné vrstvy"/><ComboBoxItem Content="Nonplanar • konformálne horné povrchy"/><ComboBoxItem Content="Nonplanar • redukcia podpier"/></ComboBox>
+      <CheckBox x:Name="NpSolidPrint" Content="Plná výplň (prvý exportný režim)" IsChecked="True" Foreground="{DynamicResource TextFg}" Margin="4"/>
+      <TextBlock Text="Výška vrstvy (mm)"/><TextBox x:Name="NpLayer" Text="0.2"/>
+      <TextBlock Text="Šírka stopy (mm)"/><TextBox x:Name="NpWidth" Text="0.42"/>
+      <TextBlock Text="Steny / spodné / vrchné vrstvy"/><UniformGrid Columns="3"><TextBox x:Name="NpWalls" Text="2"/><TextBox x:Name="NpBottom" Text="3"/><TextBox x:Name="NpTop" Text="3"/></UniformGrid>
+      <TextBlock Text="Riedka výplň (%) – iba náhľad, ak plná výplň vypnutá" TextWrapping="Wrap"/><TextBox x:Name="NpDensity" Text="20"/>
+      <Expander Header="Deformácia a rýchlosti" Margin="4"><StackPanel><TextBlock Text="Maximálna deformácia (mm)"/><TextBox x:Name="NpOffset" Text="1.5"/>
+      <TextBlock Text="Výška plynulého prechodu od podložky (mm)" TextWrapping="Wrap"/><TextBox x:Name="NpTransition" Text="4"/>
+      <TextBlock Text="Maximálny sklon dráhy (°)"/><TextBox x:Name="NpSlope" Text="12"/>
+      <TextBlock Text="Filament (mm) / depozícia (mm/s) / prietok (mm³/s)" TextWrapping="Wrap"/>
+      <WrapPanel><TextBox x:Name="NpFilament" Text="1.75" Width="85"/><TextBox x:Name="NpFeed" Text="30" Width="85"/><TextBox x:Name="NpFlow" Text="8" Width="85"/></WrapPanel>
+      <TextBlock Text="Max. rýchlosť osi Z (mm/s)"/><TextBox x:Name="NpZSpeed" Text="5"/></StackPanel></Expander>
+     </StackPanel></GroupBox>
+     <Expander Header="Rozmery hotendu a kontrola kolízií" Margin="4"><StackPanel>
+      <TextBlock Text="Východiskové hodnoty sú ukážkové. Nie sú profilom Bambu/Prusa ani zárukou priechodnosti hotendu." Foreground="#FFC16E" TextWrapping="Wrap"/>
+      <TextBlock Text="Polomer špičky (mm)"/><TextBox x:Name="NpTipRadius" Text="0.25"/>
+      <TextBlock Text="Polomer tela (mm)"/><TextBox x:Name="NpBodyRadius" Text="5"/>
+      <TextBlock Text="Výška začiatku obálky nad špičkou (mm)" TextWrapping="Wrap"/><TextBox x:Name="NpBodyStart" Text="0.1"/>
+      <TextBlock Text="Výška plného polomeru tela (mm)"/><TextBox x:Name="NpBodyTop" Text="8"/>
+      <CheckBox x:Name="NpMeasured" Content="Rozmery mám potvrdené meraním" Foreground="{DynamicResource TextFg}" Margin="4"/>
+     </StackPanel></Expander>
+
+     </StackPanel></ScrollViewer></DockPanel></Border>
+    </Grid>
+   </TabItem>
+   <TabItem x:Name="GcodeTab" Header="G-code Studio"><Grid Margin="10"><Grid.ColumnDefinitions><ColumnDefinition Width="325"/><ColumnDefinition Width="*"/><ColumnDefinition Width="350"/></Grid.ColumnDefinitions>
+    <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto"><StackPanel>
+      <GroupBox Header="Zdroj G-kódu"><StackPanel><Button x:Name="OpenGcodeButton" Content="Otvoriť G-code" Click="OpenGcode"/><TextBlock x:Name="FileLabel" Text="Žiadny súbor" TextWrapping="Wrap"/><TextBlock Text="Existujúci kód zo slicera. Nekonvertuje sa do univerzálneho formátu." TextWrapping="Wrap" Foreground="#A3BED3"/></StackPanel></GroupBox>
+      <GroupBox Header="Profil stroja"><StackPanel><TextBlock Text="Typ firmvéru"/><ComboBox x:Name="Firmware"><ComboBoxItem Content="Neoverený – export blokovaný" IsSelected="True"/><ComboBoxItem Content="Marlin / RepRap (manuálne overený)"/><ComboBoxItem Content="Klipper (manuálne overený)"/></ComboBox><TextBlock Text="Maximálna teplota podložky (°C)"/><TextBox x:Name="MaxBed" Text="110"/><TextBlock Text="Upozornenie: profil je iba ručné vyhlásenie, nie certifikácia." TextWrapping="Wrap" Foreground="#FFC16E"/></StackPanel></GroupBox>
+      <GroupBox Header="Chladenie po tlači"><StackPanel><TextBlock Text="Etapy: teplota °C, čas sekúnd (jeden riadok na etapu)" TextWrapping="Wrap"/><TextBox x:Name="Stages" Height="155" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Text="100,120&#10;90,120&#10;80,120" FontFamily="Consolas"/><Button Content="Vytvoriť upravenú kópiu" Click="ModifyCode"/><Button x:Name="SimulateButton" Content="Simulovať a porovnať" Click="SimulateCode" Background="#276A54"/><Button x:Name="ExportButton" Content="Exportovať až po simulácii" Click="ExportCode" Background="#73542C"/><TextBlock Text="Výstup sa nikdy neprepíše cez pôvodný súbor." Foreground="#A4C0D5" TextWrapping="Wrap"/></StackPanel></GroupBox>
     </StackPanel></ScrollViewer>
-    <GroupBox Grid.Column="1" Header="Ľavé: orbit • pravé: posun XY • stredné: pan • koliesko: zoom"><Grid x:Name="ModelSurface" Background="Transparent" AllowDrop="True" PreviewDragOver="ModelDragOver" Drop="ModelDrop" PreviewMouseDown="ModelMouseDown" PreviewMouseMove="ModelMouseMove" PreviewMouseUp="ModelMouseUp" PreviewMouseWheel="ModelMouseWheel" LostMouseCapture="ModelLostCapture"><Viewport3D x:Name="ModelViewport" ClipToBounds="True" SizeChanged="ModelViewportSizeChanged"><Viewport3D.Camera><PerspectiveCamera x:Name="ModelCamera" Position="180,160,160" LookDirection="-180,-160,-160" UpDirection="0,0,1" FieldOfView="50"/></Viewport3D.Camera><ModelVisual3D><ModelVisual3D.Content><AmbientLight Color="#C0C0C0"/></ModelVisual3D.Content></ModelVisual3D><ModelVisual3D><ModelVisual3D.Content><DirectionalLight Color="White" Direction="-1,-1,-2"/></ModelVisual3D.Content></ModelVisual3D></Viewport3D><TextBlock x:Name="ModelViewLabel" IsHitTestVisible="False" Text="Načítaj STL pre náhľad" HorizontalAlignment="Left" VerticalAlignment="Top" Foreground="{DynamicResource TextFg}" Background="{DynamicResource PanelBg}" Padding="8"/></Grid></GroupBox>
+    <Grid Grid.Column="1" Margin="6"><Grid.RowDefinitions><RowDefinition Height="3*"/><RowDefinition Height="2*"/></Grid.RowDefinitions>
+      <GroupBox Header="G-code Viewer • projekcia XY • extrúzia modrá / presun sivý"><Grid Background="#080F19"><Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Canvas x:Name="CanvasPreview" ClipToBounds="True" SizeChanged="CanvasSizeChanged"/><Border VerticalAlignment="Top" Background="#18293B" Opacity="0.95" Padding="8" HorizontalAlignment="Left"><TextBlock x:Name="PreviewLabel" Text="Načítaj G-code a spusti simuláciu" Foreground="White"/></Border><Slider Grid.Row="1" x:Name="GcodeProgress" Minimum="0" Maximum="1" Value="1" IsEnabled="False" Margin="8" ValueChanged="GcodeProgressChanged"/></Grid></GroupBox>
+      <GroupBox Grid.Row="1" Header="G-code • upravená verzia"><TextBox x:Name="CodeView" FontFamily="Consolas" FontSize="11" AcceptsReturn="True" AcceptsTab="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextChanged="CodeChanged"/></GroupBox>
+    </Grid>
+    <Grid Grid.Column="2" Margin="6"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <GroupBox Header="Výsledok simulácie"><StackPanel><TextBlock x:Name="Summary" Text="Bez výsledku" TextWrapping="Wrap"/><TextBlock Text="Čas z G0/G1 je približný. Pauzy G4 sú pripočítané presne podľa príkazu. Teplota je cieľ, nie senzor." TextWrapping="Wrap" Foreground="#A8BBCF"/></StackPanel></GroupBox>
+     <GroupBox Grid.Row="1" Header="Časová os udalostí"><ListBox x:Name="Events" Background="#111D2B" Foreground="#DBE9F6" BorderThickness="0" FontFamily="Consolas" FontSize="11"/></GroupBox>
+     <GroupBox Grid.Row="2" Header="Kontroly a upozornenia"><TextBox x:Name="Warnings" Background="#111D2B" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/></GroupBox>
+    </Grid>
    </Grid></TabItem>
    <TabItem x:Name="OrcaTab" Header="Slicer • Orca backend"><Grid Margin="14"><Grid.ColumnDefinitions><ColumnDefinition Width="395"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>

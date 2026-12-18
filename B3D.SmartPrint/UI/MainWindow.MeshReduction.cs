@@ -17,7 +17,7 @@ public partial class MainWindow
     string reductionMessage="Najprv načítaj STL.";
     void InitializeMeshReduction()
     {
-        foreach(var panel in new[]{ModelReductionPanel,NonplanarReductionPanel})
+        foreach(var panel in new[]{ModelReductionPanel})
         {
             panel.TargetChanged=n=>{reductionTarget=n;RefreshMeshReduction();};
             panel.ExportRequested=()=>ExportStl(this,new RoutedEventArgs());
@@ -37,8 +37,8 @@ public partial class MainWindow
     }
     void RefreshMeshReduction()
     {
-        if(ModelReductionPanel is null||NonplanarReductionPanel is null)return;
-        foreach(var panel in new[]{ModelReductionPanel,NonplanarReductionPanel})
+        if(ModelReductionPanel is null)return;
+        foreach(var panel in new[]{ModelReductionPanel})
             panel.SetState(reductionSource?.Count??0,activeModel?.Count??0,reductionTarget,meshReductionCancellation is not null,
                 reductionSource is not null&&!ReferenceEquals(activeModel,reductionSource),reductionProgress,reductionMessage);
     }

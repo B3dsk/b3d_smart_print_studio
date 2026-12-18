@@ -47,6 +47,9 @@ static class SupportAccessRegression
         check(planar.WarpedTriangleCount==cube.Count&&planar.Field.MaximumOffsetMm==0,"Native: planar mode preserves input mesh");
         check(planar.LayerCount==50&&planar.Paths.All(p=>p.Points.All(v=>Math.Abs(v.Z-p.Points[0].Z)<1e-10)),"Native: flat extrusion path at each of fifty layers");
         check(planar.SupportAccess is {Available:true,EnclosedVoidVolumeMm3:0,EnclosedRiskMm2:0},"Native: solid cube has no enclosed cavity");
+        var patterned=B3DNonplanarPlanner.Plan(cube,config with {SolidInfill=false,WallCount=3,InfillPercent=25});
+        check(patterned.Paths.Count(p=>p.Role==B3DPathRole.InnerWall)>planar.Paths.Count(p=>p.Role==B3DPathRole.InnerWall),"Native: adjustable wall count drives real paths");
+        check(patterned.Paths.Any(p=>p.Role==B3DPathRole.SparseInfill),"Native: adjustable sparse infill preview");
         var job=B3DPrintJobBuilder.Build(planar,new B3DPrintProfile(ParametersConfirmed:true));
         Console.WriteLine("NATIVE FLAT JOB: "+string.Join("; ",job.Issues.Select(i=>i.Code)));
         check(job.ExportAllowed,"Native: flat cube passes configured geometric export");

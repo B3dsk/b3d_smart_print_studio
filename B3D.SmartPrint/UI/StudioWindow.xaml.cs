@@ -29,6 +29,7 @@ public partial class MainWindow : Window {
  double bedWidth=200,bedDepth=200;
  readonly List<GeometryModel3D> partVisuals=new();
  double yaw=38, pitch=27, zoom=1;
+ bool focusPart;
  Vector3 center=Vector3.Zero;
  MeshGeometry3D? cachedMesh;
  Vector3 previewMin,previewMax;
@@ -44,7 +45,7 @@ public partial class MainWindow : Window {
  void ResetModel(object sender,RoutedEventArgs e){if(importedModel is null)return;activeModel=CenterOnBed(importedModel);transformBase=activeModel;ResetFields();UpdateModel();}
  void PlaceOnBed(object sender,RoutedEventArgs e){if(activeModel is null)return;activeModel=activeModel.OnBed();transformBase=activeModel;ResetFields();UpdateModel();}
  void CenterModel(object sender,RoutedEventArgs e){if(activeModel is null)return;activeModel=CenterOnBed(activeModel);transformBase=activeModel;ResetFields();modelPan=new();zoom=1;UpdateModel();}
- void ApplyPlate(object sender,RoutedEventArgs e){try{var x=ReadFloat(PrintBedX);var y=ReadFloat(PrintBedY);if(x<20||y<20||x>2000||y>2000)throw new ArgumentException("Rozmery podložky 20–2000 mm.");bedWidth=x;bedDepth=y;AttachModelScenes();FitModel(sender,e);}catch(Exception ex){MessageBox.Show(ex.Message,"Podložka");}}
+ void ApplyPlate(object sender,RoutedEventArgs e){try{var x=ReadFloat(PrintBedX);var y=ReadFloat(PrintBedY);if(x<20||y<20||x>2000||y>2000)throw new ArgumentException("Rozmery podložky 20–2000 mm.");bedWidth=x;bedDepth=y;PlateStatus.Text=$"{x:0.#} × {y:0.#} mm";AttachModelScenes();FitModel(sender,e);}catch(Exception ex){MessageBox.Show(ex.Message,"Podložka");}}
  async void PreviewSlices(object sender,RoutedEventArgs e)
  {
    if(activeModel is null) {MessageBox.Show("Najprv načítaj STL.","B3D Engine");return;}
@@ -66,17 +67,16 @@ public partial class MainWindow : Window {
    UseActiveMesh.IsChecked=true;
    modelPreviewCancellation?.Cancel();
    using var cancellation=new System.Threading.CancellationTokenSource();modelPreviewCancellation=cancellation;
-   nativePreviewCancellation?.Cancel();npCancellation?.Cancel();latestNonplanar=null;latestPrintJob=null;NonplanarReportButton.IsEnabled=false;
+   nativePreviewCancellation?.Cancel();npCancellation?.Cancel();InvalidatePrintPreview();
    BambuSameModel.IsChecked=false;
    MeshInputChanged();
    var model=activeModel;var (min,max)=model.Bounds();previewMin=min;previewMax=max;center=(min+max)*0.5f;
    ModelName.Text=model.Name;NonplanarModelText.Text=model.Name;
    ModelInfo.Text=$"{model.Count:N0} trojuholníkov\nRozmery: {max.X-min.X:0.##} × {max.Y-min.Y:0.##} × {max.Z-min.Z:0.##} mm\nMin: {min.X:0.##}, {min.Y:0.##}, {min.Z:0.##} mm";
    NonplanarInputInfo.Text=model.Name+" • "+ModelInfo.Text;
-   if(model.Count>100_000)NonplanarInputInfo.Text+="\nCelý model sa zobrazí. Výpočet nonplanárnych dráh má samostatný limit 100 000 trojuholníkov; tento vstup ho prekračuje. Použi redukciu siete v ľavom paneli a tlačidlo Do 100 000.";
-   NonplanarSummary.Text="Načítaný vstup je zobrazený nižšie. Nastav parametre a vypočítaj nonplanárne dráhy. Výsledné pohyby sa otvoria v prehrávači po výpočte.";
+   NonplanarSummary.Text=model.Count>100_000?"Celá sieť je zobrazená. Pre výpočet použi redukciu siete do 100 000 trojuholníkov.":"Model pripravený • nastav proces a naslicuj.";
    NonplanarIssues.Clear();NonplanarStage.Text="Vstup načítaný • pripravujem 3D povrch";cachedMesh=null;
-   AttachModelScenes();ModelViewLabel.Text=NonplanarViewLabel.Text="Pripravujem celý povrch modelu…";
+   AttachModelScenes();ModelViewLabel.Text="Pripravujem celý povrch modelu…";
    DrawModel();
    try
    {
@@ -96,26 +96,26 @@ public partial class MainWindow : Window {
      if(nativeWindowClosed||!ReferenceEquals(activeModel,model))return;
      cachedMesh=mesh;AttachModelScenes();DrawModel();
      if(npCancellation is null)NonplanarStage.Text="Vstup pripravený • náhľad celej siete";
-     ModelViewLabel.Text=NonplanarViewLabel.Text=$"Celý povrch • {mesh.TriangleIndices.Count/3:N0} trojuholníkov • {mesh.Positions.Count:N0} zdieľaných vrcholov";
+     ModelViewLabel.Text=$"Celý povrch • {mesh.TriangleIndices.Count/3:N0} trojuholníkov • {mesh.Positions.Count:N0} zdieľaných vrcholov";
    }
    catch(OperationCanceledException) { }
    catch(Exception ex)
    {
-     if(!nativeWindowClosed&&ReferenceEquals(activeModel,model))ModelViewLabel.Text=NonplanarViewLabel.Text="Náhľad sa nepodarilo vytvoriť: "+ex.Message;
+     if(!nativeWindowClosed&&ReferenceEquals(activeModel,model))ModelViewLabel.Text="Náhľad sa nepodarilo vytvoriť: "+ex.Message;
    }
    finally {if(ReferenceEquals(modelPreviewCancellation,cancellation))modelPreviewCancellation=null;}
  }
  void ClearModelScenes()
  {
-   foreach(var view in new[]{ModelViewport,NonplanarViewport})
+   foreach(var view in new[]{ModelViewport})
      for(int i=view.Children.Count-1;i>=2;i--)view.Children.RemoveAt(i);
  }
  void AttachModelScenes()
  {
-   if(ModelViewport is null||NonplanarViewport is null)return;
+   if(ModelViewport is null)return;
    ClearModelScenes();partVisuals.Clear();
    var plateMesh=new MeshGeometry3D{Positions=new Point3DCollection{new(0,0,-.5),new(bedWidth,0,-.5),new(bedWidth,bedDepth,-.5),new(0,bedDepth,-.5)},TriangleIndices=new Int32Collection{0,1,2,0,2,3}};
-   var plateMat=new DiffuseMaterial(new SolidColorBrush(System.Windows.Media.Color.FromRgb(65,83,101)));
+   var plateMat=new DiffuseMaterial(new SolidColorBrush(System.Windows.Media.Color.FromRgb(37,49,61)));
    var gridMesh=new MeshGeometry3D();
    void LineGrid(double ax,double ay,double bx,double by,double width)
    {
@@ -127,10 +127,10 @@ public partial class MainWindow : Window {
    for(double x=0;x<bedWidth;x+=10)LineGrid(x,0,x,bedDepth,x%50==0?.55:.25);
    for(double y=0;y<bedDepth;y+=10)LineGrid(0,y,bedWidth,y,y%50==0?.55:.25);
    LineGrid(bedWidth,0,bedWidth,bedDepth,.65);LineGrid(0,bedDepth,bedWidth,bedDepth,.65);
-   var gridMat=new DiffuseMaterial(new SolidColorBrush(System.Windows.Media.Color.FromRgb(155,191,218)));
-   var partMat=new DiffuseMaterial(new SolidColorBrush(System.Windows.Media.Color.FromRgb(48,153,225)));
+   var gridMat=new DiffuseMaterial(new SolidColorBrush(System.Windows.Media.Color.FromRgb(88,112,130)));
+   var partMat=new DiffuseMaterial(new SolidColorBrush(System.Windows.Media.Color.FromRgb(76,176,208)));
    plateMesh.Freeze();gridMesh.Freeze();plateMat.Freeze();gridMat.Freeze();partMat.Freeze();
-   foreach(var view in new[]{ModelViewport,NonplanarViewport})
+   foreach(var view in new[]{ModelViewport})
    {
      var group=new Model3DGroup();group.Children.Add(new GeometryModel3D(plateMesh,plateMat){BackMaterial=plateMat});
      group.Children.Add(new GeometryModel3D(gridMesh,gridMat){BackMaterial=gridMat});
@@ -140,12 +140,12 @@ public partial class MainWindow : Window {
  }
  void DrawModel()
  {
-   if(ModelViewport is null||NonplanarViewport is null)return;
+   if(ModelViewport is null)return;
    var min=Vector3.Zero;var max=new Vector3((float)bedWidth,(float)bedDepth,0);
-   if(activeModel is not null){min=Vector3.Min(min,previewMin);max=Vector3.Max(max,previewMax);}
+   if(activeModel is not null){if(focusPart){min=previewMin;max=previewMax;}else{min=Vector3.Min(min,previewMin);max=Vector3.Max(max,previewMax);}}
    var mid=(min+max)*.5f;var target=new Point3D(mid.X,mid.Y,mid.Z)+modelPan;
    double radius=Math.Max(1,(max-min).Length()/2),ya=yaw*Math.PI/180,pi=pitch*Math.PI/180;
-   foreach(var view in new[]{ModelViewport,NonplanarViewport})
+   foreach(var view in new[]{ModelViewport})
    {
      if(view.Camera is not PerspectiveCamera camera)continue;
      double aspect=Math.Max(.05,view.ActualWidth/Math.Max(1,view.ActualHeight)),hfov=camera.FieldOfView*Math.PI/180;
@@ -157,10 +157,11 @@ public partial class MainWindow : Window {
    }
  }
  void ModelViewportSizeChanged(object sender,SizeChangedEventArgs e)=>DrawModel();
- void FitModel(object sender,RoutedEventArgs e){zoom=1;modelPan=new();DrawModel();}
+ void FitModel(object sender,RoutedEventArgs e){focusPart=false;zoom=1;modelPan=new();DrawModel();}
+ void FocusModel(object sender,RoutedEventArgs e){focusPart=true;zoom=1;modelPan=new();DrawModel();}
  void TopModel(object sender,RoutedEventArgs e){yaw=0;pitch=89;FitModel(sender,e);}
  void IsoModel(object sender,RoutedEventArgs e){yaw=45;pitch=35;FitModel(sender,e);}
- Viewport3D ViewFor(object sender)=>ReferenceEquals(sender,ModelSurface)?ModelViewport:NonplanarViewport;
+ Viewport3D ViewFor(object sender)=>ModelViewport;
  Point3D? OnXY(Viewport3D view,Point mouse,double z)
  {
    if(view.Camera is not PerspectiveCamera camera||view.ActualWidth<1||view.ActualHeight<1)return null;
@@ -224,12 +225,12 @@ public partial class MainWindow : Window {
    var selected=new[]{"sk","en","cz","de","pl","fr","es","it","hu"}[Math.Clamp(LanguageSelect.SelectedIndex,0,8)];
    if(!language.Load(selected)){Status.Text="Language file unavailable.";return;}
    AppTitle.Text=language.Get("app.title");AppSubtitle.Text=language.Get("app.subtitle");AlphaWarning.Text=language.Get("app.development");DevBanner.Text=language.Get("app.warning");
-   GcodeTab.Header=language.Get("tab.gcode");ModelTab.Header=language.Get("tab.model");PilotTab.Header=language.Get("tab.pilot");
-   OpenGcodeButton.Content=language.Get("button.open.gcode");OpenStlButton.Content=language.Get("button.open.stl");
+   GcodeTab.Header=language.Get("tab.gcode");ModelTab.Header="Pracovná plocha";PilotTab.Header=language.Get("tab.pilot");
+   OpenGcodeButton.Content=language.Get("button.open.gcode");OpenStlButton.Content="Otvoriť STL / 3MF";
    SimulateButton.Content=language.Get("button.simulate");ExportButton.Content=language.Get("button.export");
    Status.Text=language.Get("status.lang");SavePreferences();
  }
- public MainWindow(){InitializeComponent();language.Load("sk"); LoadPreferences(); InitializeProfileTab(); InitializeMeshReduction(); AttachModelScenes(); DrawModel();
+ public MainWindow(){InitializeComponent();language.Load("sk"); LoadPreferences(); InitializeProfileTab(); InitializeMeshReduction(); AttachModelScenes(); DrawModel(); InitializeWorkspace();
     var defaultExe=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"OrcaSlicer","orca-slicer.exe");
     if(File.Exists(defaultExe))OrcaExe.Text=defaultExe;}
  void ChangeTheme(object sender,SelectionChangedEventArgs e){if(!IsInitialized)return;ApplyTheme(ThemeSelect.SelectedIndex);SavePreferences();}
