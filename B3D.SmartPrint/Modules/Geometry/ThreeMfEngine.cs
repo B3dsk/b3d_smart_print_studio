@@ -6,13 +6,14 @@ using System.IO.Compression;
 using System.Linq;
 using System.Numerics;
 using System.Xml.Linq;
+using System.Xml;
 
 namespace B3D.SmartPrint.Core;
 
 /// <summary>
-/// Minimal, defensive 3MF Core mesh importer for the B3D model workspace.
+/// Defensive 3MF Core and Production component mesh importer for the B3D model workspace.
 /// Imports mesh geometry and build items without vendor-specific slicer settings.
-/// External resources/textures/material appearances are intentionally ignored.
+/// Internal package model parts supported; external network resources and appearances are ignored.
 /// </summary>
 public static class ThreeMfEngine
 {
@@ -23,7 +24,7 @@ public static class ThreeMfEngine
     const int MaxComponentDepth = 32;
 
     sealed record ObjectDef(int Id, List<Vector3>? Vertices, List<(int A,int B,int C)>? Triangles,
-        List<(int ObjectId, Matrix4x4 Transform)>? Components);
+        List<(string Part,int ObjectId, Matrix4x4 Transform)>? Components);
 
     public static StlModel Load(string path)
     {
@@ -33,30 +34,71 @@ public static class ThreeMfEngine
             throw new InvalidDataException("3MF má neplatnú alebo príliš veľkú veľkosť.");
 
         using var archive = ZipFile.OpenRead(path);
-        var modelEntry = archive.Entries
-            .Where(e => e.FullName.EndsWith(".model", StringComparison.OrdinalIgnoreCase))
-            .OrderBy(e => e.FullName.Equals("3D/3dmodel.model", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-            .FirstOrDefault() ?? throw new InvalidDataException("3MF neobsahuje Core .model dokument.");
-
-        if (modelEntry.Length <= 0 || modelEntry.Length > MaxModelXmlBytes)
-            throw new InvalidDataException("3MF model XML je prázdny alebo príliš veľký.");
-
-        XDocument doc;
-        using (var stream = modelEntry.Open())
-            doc = XDocument.Load(stream, LoadOptions.None);
-
-        var root = doc.Root ?? throw new InvalidDataException("3MF XML nemá koreňový element.");
-        XNamespace ns = root.Name.Namespace;
-        if (!root.Name.LocalName.Equals("model", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("Neplatný 3MF Core model.");
-
-        var scale = UnitScale((string?)root.Attribute("unit"));
-        var objects = new Dictionary<int,ObjectDef>();
-
-        var resources = root.Element(ns + "resources");
-        if (resources is null) throw new InvalidDataException("3MF nemá resources.");
-
-        int vertexBudget = 0, triangleBudget = 0;
+        var entries=archive.Entries.Where(e=>!e.FullName.EndsWith("/")).ToDictionary(e=>e.FullName,StringComparer.OrdinalIgnoreCase);
+        XDocument ReadXml(ZipArchiveEntry entry,long limit)
+        {
+            if(entry.Length<=0||entry.Length>limit)throw new InvalidDataException("Neplatná veľkosť 3MF XML: "+entry.FullName);
+            using var stream=entry.Open();
+            using var reader=XmlReader.Create(stream,new XmlReaderSettings{DtdProcessing=DtdProcessing.Prohibit,XmlResolver=null,MaxCharactersInDocument=limit});
+            return XDocument.Load(reader);
+        }
+        string Resolve(string source,string target)
+        {
+            if(string.IsNullOrWhiteSpace(target)||target.Contains('\\')||target.Contains(':')||target.Contains('#')||target.Contains('?'))
+                throw new InvalidDataException("Neplatná interná cesta 3MF.");
+            target=Uri.UnescapeDataString(target);
+            if(target.Contains('\\')||target.Contains(':')||target.Contains('#')||target.Contains('?'))
+                throw new InvalidDataException("Neplatná interná cesta 3MF.");
+            var segments=new List<string>();
+            var combined=target.StartsWith("/")?target.TrimStart('/'):(source.Contains('/')?source[..(source.LastIndexOf('/')+1)]+target:target);
+            foreach(var segment in combined.Split('/'))
+            {
+                if(segment=="."||segment=="")continue;
+                if(segment==".."){if(segments.Count==0)throw new InvalidDataException("3MF cesta mimo archívu.");segments.RemoveAt(segments.Count-1);}
+                else segments.Add(segment);
+            }
+            return string.Join("/",segments);
+        }
+        string rootPart="3D/3dmodel.model";
+        if(entries.TryGetValue("_rels/.rels",out var relEntry))
+        {
+            var relationships=ReadXml(relEntry,1_000_000);
+            var relation=relationships.Root?.Elements().Where(e=>e.Name.LocalName=="Relationship"&&
+                ((string?)e.Attribute("Type"))?.EndsWith("/3dmodel",StringComparison.Ordinal)==true).ToArray();
+            if(relation is {Length:>0})
+            {
+                if(relation.Length!=1||(string?)relation[0].Attribute("TargetMode")=="External")
+                    throw new InvalidDataException("Nejednoznačný alebo externý 3MF model.");
+                rootPart=Resolve("",(string?)relation[0].Attribute("Target")??"");
+            }
+        }
+        else if(!entries.ContainsKey(rootPart))
+        {
+            var candidates=entries.Keys.Where(k=>k.EndsWith(".model",StringComparison.OrdinalIgnoreCase)).ToArray();
+            if(candidates.Length!=1)throw new InvalidDataException("3MF nemá jednoznačný hlavný model.");
+            rootPart=candidates[0];
+        }
+        var documents=new Dictionary<string,(XElement Root,double Scale,Dictionary<int,ObjectDef> Objects)>(StringComparer.OrdinalIgnoreCase);
+        long totalXml=0;
+        int vertexBudget=0,triangleBudget=0;
+        string Reference(XElement node,string current)
+        {
+            var path=node.Attributes().FirstOrDefault(a=>a.Name.LocalName=="path"&&a.Name.NamespaceName=="http://schemas.microsoft.com/3dmanufacturing/production/2015/06");
+            return path is null?current:Resolve(current,path.Value);
+        }
+        (XElement Root,double Scale,Dictionary<int,ObjectDef> Objects) ReadPart(string part)
+        {
+            if(documents.TryGetValue(part,out var cached))return cached;
+            if(documents.Count>=256||!part.EndsWith(".model",StringComparison.OrdinalIgnoreCase)||!entries.TryGetValue(part,out var entry))
+                throw new InvalidDataException("3MF odkazuje na neznámy model: "+part);
+            totalXml+=entry.Length;
+            if(totalXml>MaxModelXmlBytes)throw new InvalidDataException("3MF prekročil celkový limit XML.");
+            var root=ReadXml(entry,MaxModelXmlBytes).Root??throw new InvalidDataException("3MF XML nemá koreň.");
+            XNamespace ns=root.Name.Namespace;
+            if(root.Name.LocalName!="model")throw new InvalidDataException("Neplatný 3MF model.");
+            var scale=UnitScale((string?)root.Attribute("unit"));
+            var objects=new Dictionary<int,ObjectDef>();
+            var resources=root.Element(ns+"resources")??throw new InvalidDataException("3MF nemá resources.");
         foreach (var obj in resources.Elements(ns + "object"))
         {
             var id = RequiredInt(obj, "id");
@@ -96,77 +138,70 @@ public static class ThreeMfEngine
             }
             else if (componentsNode is not null)
             {
-                var components = new List<(int,Matrix4x4)>();
+                var components = new List<(string,int,Matrix4x4)>();
                 foreach (var component in componentsNode.Elements(ns + "component"))
                 {
                     var objectId = RequiredInt(component,"objectid");
-                    components.Add((objectId, ParseTransform((string?)component.Attribute("transform"), scale)));
+                    components.Add((Reference(component,part),objectId, ParseTransform((string?)component.Attribute("transform"), scale)));
                 }
                 objects[id] = new(id,null,null,components);
             }
         }
 
-        if (objects.Count == 0) throw new InvalidDataException("3MF neobsahuje importovateľné objekty.");
-
-        var build = root.Element(ns + "build");
-        var output = new List<Triangle>();
-        if (build is not null && build.Elements(ns + "item").Any())
+            var result=(root,scale,objects);
+            documents.Add(part,result);
+            return result;
+        }
+        var main=ReadPart(rootPart);
+        var build=main.Root.Element(main.Root.Name.Namespace+"build");
+        var output=new List<Triangle>();
+        var stack=new HashSet<(string,int)>();
+        int expansions=0;
+        void Expand(string part,int id,Matrix4x4 transform,int depth)
         {
-            foreach (var item in build.Elements(ns + "item"))
+            if(depth>MaxComponentDepth||++expansions>MaxTriangles)throw new InvalidDataException("3MF prekročil limit komponentov.");
+            var key=(part.ToUpperInvariant(),id);
+            if(!stack.Add(key))throw new InvalidDataException("3MF obsahuje cyklické komponenty.");
+            try
             {
-                var objectId = RequiredInt(item,"objectid");
-                var transform = ParseTransform((string?)item.Attribute("transform"), scale);
-                Expand(objectId, transform, 0, new HashSet<int>(), objects, output);
+                var document=ReadPart(part);
+                if(!document.Objects.TryGetValue(id,out var obj))
+                    throw new InvalidDataException($"3MF: neznámy object id {id} v {part}.");
+                if(obj.Vertices is not null&&obj.Triangles is not null)
+                {
+                    bool flip=transform.GetDeterminant()<0;
+                    foreach(var (a,b,c) in obj.Triangles)
+                    {
+                        var pa=Vector3.Transform(obj.Vertices[a],transform);
+                        var pb=Vector3.Transform(obj.Vertices[b],transform);
+                        var pc=Vector3.Transform(obj.Vertices[c],transform);
+                        if(!Finite(pa)||!Finite(pb)||!Finite(pc))throw new InvalidDataException("Neplatné súradnice 3MF.");
+                        output.Add(flip?new(pa,pc,pb):new(pa,pb,pc));
+                        if(output.Count>MaxTriangles)throw new InvalidDataException("3MF prekročil limit výsledných trojuholníkov.");
+                    }
+                }
+                else if(obj.Components is not null)
+                    foreach(var child in obj.Components)Expand(child.Part,child.ObjectId,child.Transform*transform,depth+1);
+            }
+            finally{stack.Remove(key);}
+        }
+        if(build is not null)
+        {
+            foreach(var item in build.Elements(main.Root.Name.Namespace+"item"))
+            {
+                if((string?)item.Attribute("printable") is "0" or "false")continue;
+                Expand(Reference(item,rootPart),RequiredInt(item,"objectid"),ParseTransform((string?)item.Attribute("transform"),main.Scale),0);
             }
         }
         else
         {
-            // Some CAD exporters omit build; import top-level mesh objects as a conservative fallback.
-            var referenced = new HashSet<int>(objects.Values
-                .Where(o=>o.Components is not null)
-                .SelectMany(o=>o.Components!)
-                .Select(c=>c.ObjectId));
-            foreach (var obj in objects.Values.Where(o=>o.Vertices is not null && !referenced.Contains(o.Id)))
-                Expand(obj.Id, Matrix4x4.Identity, 0, new HashSet<int>(), objects, output);
+            var referenced=main.Objects.Values.Where(o=>o.Components is not null).SelectMany(o=>o.Components!)
+                .Where(c=>c.Part.Equals(rootPart,StringComparison.OrdinalIgnoreCase)).Select(c=>c.ObjectId).ToHashSet();
+            foreach(var obj in main.Objects.Values.Where(o=>!referenced.Contains(o.Id)))
+                Expand(rootPart,obj.Id,Matrix4x4.Identity,0);
         }
-
-        if (output.Count == 0) throw new InvalidDataException("3MF nevytvoril žiadnu trojuholníkovú geometriu.");
-        if (output.Count > MaxTriangles) throw new InvalidDataException("3MF výsledná geometria prekročila limit.");
-        return new StlModel { Name=Path.GetFileName(path), Triangles=output };
-    }
-
-    static void Expand(int objectId, Matrix4x4 transform, int depth, HashSet<int> stack,
-        IReadOnlyDictionary<int,ObjectDef> objects, List<Triangle> output)
-    {
-        if (depth > MaxComponentDepth) throw new InvalidDataException("3MF komponenty sú príliš hlboko vnorené.");
-        if (!objects.TryGetValue(objectId,out var obj))
-            throw new InvalidDataException($"3MF odkazuje na neznámy object id {objectId}.");
-        if (!stack.Add(objectId)) throw new InvalidDataException("3MF obsahuje cyklické komponenty.");
-        try
-        {
-            if (obj.Vertices is not null && obj.Triangles is not null)
-            {
-                foreach (var (a,b,c) in obj.Triangles)
-                {
-                    var pa=Vector3.Transform(obj.Vertices[a],transform);
-                    var pb=Vector3.Transform(obj.Vertices[b],transform);
-                    var pc=Vector3.Transform(obj.Vertices[c],transform);
-                    if (!Finite(pa)||!Finite(pb)||!Finite(pc)) throw new InvalidDataException("3MF transformácia vytvorila neplatné súradnice.");
-                    output.Add(new(pa,pb,pc));
-                    if (output.Count > MaxTriangles) throw new InvalidDataException("3MF výsledná geometria prekročila limit.");
-                }
-            }
-            else if (obj.Components is not null)
-            {
-                foreach (var child in obj.Components)
-                {
-                    // System.Numerics uses row-vector semantics: local first, then parent.
-                    var composed = child.Transform * transform;
-                    Expand(child.ObjectId, composed, depth+1, stack, objects, output);
-                }
-            }
-        }
-        finally { stack.Remove(objectId); }
+        if(output.Count==0)throw new InvalidDataException("3MF nevytvoril tlačiteľnú geometriu.");
+        return new StlModel{Name=Path.GetFileName(path),Triangles=output};
     }
 
     static Matrix4x4 ParseTransform(string? raw, double unitScale)
@@ -214,3 +249,4 @@ public static class ThreeMfEngine
     }
     static bool Finite(Vector3 v)=>float.IsFinite(v.X)&&float.IsFinite(v.Y)&&float.IsFinite(v.Z);
 }
+

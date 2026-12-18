@@ -51,6 +51,8 @@ try {
       "3MF dimensions preserved");
 } finally {Directory.Delete(dir,true);}
 
+ThreeMfRegression.Run(Check);
+
 // Prevent silent WPF startup failures after XAML files are moved into UI folders.
 var sourceRoot = new DirectoryInfo(AppContext.BaseDirectory);
 while (sourceRoot != null && !File.Exists(Path.Combine(sourceRoot.FullName, "B3D.SmartPrint", "App.xaml")))
@@ -245,3 +247,4 @@ var collapsed=B3D.SmartPrint.Modules.NativeSlicer.B3DLayerPathPlanner.Plan(small
     firstPassSettings with {LineWidthMm=0.5,WallCount=5,SolidLineSpacingMm=0.5});
 Check(collapsed.Paths.Count(x=>x.Role==B3D.SmartPrint.Modules.NativeSlicer.B3DPathRole.InnerWall)==0,
     "Native preview: collapsed tiny inner walls are refused");
+

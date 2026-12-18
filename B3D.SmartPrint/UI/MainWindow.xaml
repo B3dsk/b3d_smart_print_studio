@@ -80,7 +80,7 @@
          <StackPanel Orientation="Horizontal"><TextBox x:Name="RotX" Text="0" Width="72"/><TextBox x:Name="RotY" Text="0" Width="72"/><TextBox x:Name="RotZ" Text="0" Width="72"/></StackPanel>
          <TextBlock Text="Mierka"/><TextBox x:Name="ScaleModel" Text="1"/>
          <Button Content="Použiť transformáciu" Click="TransformModel"/>
-         <Button Content="Move to plate" Click="PlaceOnBed"/>
+         <Button Content="Položiť na Z=0" Click="PlaceOnBed"/><Button Content="Vycentrovať na podložke" Click="CenterModel"/>
          <Button Content="Reset model" Click="ResetModel"/>
         </StackPanel>
        </GroupBox>
@@ -99,16 +99,16 @@
      </ScrollViewer>
      <Border Grid.Column="1" Margin="8" Background="#07101C" BorderBrush="{DynamicResource OutlineBrush}" BorderThickness="1" CornerRadius="14"
              AllowDrop="True" PreviewDragOver="ModelDragOver" Drop="ModelDrop">
-      <Grid>
+      <Grid Background="Transparent" PreviewMouseDown="ModelMouseDown" PreviewMouseMove="ModelMouseMove" PreviewMouseUp="ModelMouseUp" PreviewMouseWheel="ModelMouseWheel" LostMouseCapture="ModelLostCapture">
        <Viewport3D x:Name="ModelViewport" ClipToBounds="True"
-                   MouseDown="ModelMouseDown" MouseMove="ModelMouseMove" MouseWheel="ModelMouseWheel" MouseUp="ModelMouseUp">
+                   SizeChanged="ModelViewportSizeChanged">
         <Viewport3D.Camera><PerspectiveCamera x:Name="ModelCamera" Position="180,160,160" LookDirection="-180,-160,-150" UpDirection="0,0,1" FieldOfView="48"/></Viewport3D.Camera>
         <ModelVisual3D><ModelVisual3D.Content><AmbientLight Color="#808080"/></ModelVisual3D.Content></ModelVisual3D>
         <ModelVisual3D><ModelVisual3D.Content><DirectionalLight Color="#FFFFFF" Direction="-1,-1,-2"/></ModelVisual3D.Content></ModelVisual3D>
         <ModelVisual3D x:Name="SceneVisual"/>
        </Viewport3D>
-       <Border HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12" Background="#CC132439" Padding="10,6" CornerRadius="8">
-        <TextBlock x:Name="ModelViewLabel" Text="Drop STL / 3MF • wheel = zoom • drag = orbit" Foreground="White"/>
+       <Border IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12" Background="#CC132439" Padding="10,6" CornerRadius="8">
+        <TextBlock x:Name="ModelViewLabel" Text="STL/3MF • ľavé: otáčať • pravé: posun dielu • stredné: posun pohľadu • koliesko: zoom" Foreground="White"/>
        </Border>
       </Grid>
      </Border>

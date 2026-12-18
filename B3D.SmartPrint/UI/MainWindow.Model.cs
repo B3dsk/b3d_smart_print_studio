@@ -17,8 +17,14 @@ public partial class MainWindow
 {
     StlModel? importedModel, activeModel;
     Point dragOrigin;
+    MouseButton dragButton;
+    Vector3D pan;
+    Vector3 moveDelta;
+    Point3D? moveStart;
+    GeometryModel3D? partVisual;
+    StlModel? transformBase;
     double yaw=38, pitch=27, zoom=1;
-    Vector3 center=Vector3.Zero;
+    Vector3 center=Vector3.Zero,modelMin,modelMax;
     MeshGeometry3D? cachedMesh;
     double bedWidth=256, bedDepth=256, bedHeight=256;
 
@@ -92,7 +98,8 @@ public partial class MainWindow
                 _ => throw new InvalidDataException("Nepodporovaný formát.")
             };
             importedModel=model;
-            activeModel=model;
+            activeModel=ext==".stl"?CenterOnBed(model):model;
+            transformBase=activeModel;
             ModelName.Text=model.Name;
             ResetTransformFields();
             UpdateModel(resetZoom:true);
@@ -116,8 +123,9 @@ public partial class MainWindow
         if(importedModel is null)return;
         try
         {
-            activeModel=importedModel.Transform(
-                new Vector3(ReadFloat(MoveX),ReadFloat(MoveY),ReadFloat(MoveZ)),
+            var baseMesh=transformBase??importedModel;var (lo,hi)=baseMesh.Bounds();var pivot=(lo+hi)*.5f;
+            activeModel=baseMesh.Transform(-pivot,Vector3.Zero,1).Transform(
+                pivot+new Vector3(ReadFloat(MoveX),ReadFloat(MoveY),ReadFloat(MoveZ)),
                 new Vector3(ReadFloat(RotX),ReadFloat(RotY),ReadFloat(RotZ)),
                 ReadFloat(ScaleModel));
             UpdateModel(resetZoom:false);
@@ -128,7 +136,7 @@ public partial class MainWindow
     void ResetModel(object sender,RoutedEventArgs e)
     {
         if(importedModel is null)return;
-        activeModel=importedModel;
+        activeModel=CenterOnBed(importedModel);transformBase=activeModel;
         ResetTransformFields();
         UpdateModel(resetZoom:true);
     }
@@ -136,7 +144,7 @@ public partial class MainWindow
     void PlaceOnBed(object sender,RoutedEventArgs e)
     {
         if(activeModel is null)return;
-        activeModel=activeModel.OnBed();
+        activeModel=activeModel.OnBed();transformBase=activeModel;ResetTransformFields();
         UpdateModel(resetZoom:false);
     }
 
@@ -147,7 +155,7 @@ public partial class MainWindow
     void MirrorModel(char axis)
     {
         if(activeModel is null)return;
-        activeModel=activeModel.MirrorAxis(axis);
+        activeModel=activeModel.MirrorAxis(axis);transformBase=activeModel;ResetTransformFields();
         UpdateModel(resetZoom:false);
     }
 
@@ -233,18 +241,18 @@ public partial class MainWindow
     {
         if(activeModel is null)return;
         var (min,max)=activeModel.Bounds();
-        center=(min+max)*0.5f;
+        center=(min+max)*0.5f;modelMin=min;modelMax=max;
         ModelInfo.Text=$"{activeModel.Count:N0} triangles\n"+
             $"Size: {max.X-min.X:0.##} × {max.Y-min.Y:0.##} × {max.Z-min.Z:0.##} mm\n"+
             $"Min: {min.X:0.##}, {min.Y:0.##}, {min.Z:0.##}";
-        if(resetZoom)zoom=1;
+        if(resetZoom){zoom=1;pan=new();}
         cachedMesh=null;
         DrawScene();
     }
 
     void DrawScene()
     {
-        var group=new Model3DGroup();
+        var group=new Model3DGroup();partVisual=null;
         AddBuildPlate(group);
         if(activeModel is not null)AddPart(group);
         SceneVisual.Content=group;
@@ -271,9 +279,9 @@ public partial class MainWindow
         }
         var brush=new SolidColorBrush(Color.FromRgb(52,157,232));brush.Freeze();
         var material=new DiffuseMaterial(brush);material.Freeze();
-        group.Children.Add(new GeometryModel3D(cachedMesh,material){BackMaterial=material});
+        partVisual=new GeometryModel3D(cachedMesh,material){BackMaterial=material};group.Children.Add(partVisual);
         ModelViewLabel.Text=$"{cachedMesh.TriangleIndices.Count/3:N0} / {tris.Count:N0} triangles"+
-            (stride>1?" • preview decimated":"")+" • drop STL/3MF";
+            (stride>1?" • preview decimated":"")+" • L: orbit / R: XY / M: pan / wheel: zoom";
     }
 
     void AddBuildPlate(Model3DGroup group)
@@ -282,7 +290,7 @@ public partial class MainWindow
         plane.Positions.Add(new Point3D(0,0,-0.5));plane.Positions.Add(new Point3D(bedWidth,0,-0.5));
         plane.Positions.Add(new Point3D(bedWidth,bedDepth,-0.5));plane.Positions.Add(new Point3D(0,bedDepth,-0.5));
         foreach(var i in new[]{0,1,2,0,2,3})plane.TriangleIndices.Add(i);
-        var plateBrush=new SolidColorBrush(Color.FromArgb(95,42,61,79));plateBrush.Freeze();
+        var plateBrush=new SolidColorBrush(Color.FromRgb(65,83,101));plateBrush.Freeze();
         var plateMat=new DiffuseMaterial(plateBrush);plateMat.Freeze();
         group.Children.Add(new GeometryModel3D(plane,plateMat){BackMaterial=plateMat});
 
@@ -295,44 +303,109 @@ public partial class MainWindow
             grid.Positions.Add(new Point3D(bx+px,by+py,0));grid.Positions.Add(new Point3D(bx-px,by-py,0));
             foreach(var n in new[]{0,1,2,2,1,3})grid.TriangleIndices.Add(k+n);
         }
-        for(double x=0;x<=bedWidth+0.001;x+=10)Line(x,0,x,bedDepth,x%50==0?0.35:0.16);
-        for(double y=0;y<=bedDepth+0.001;y+=10)Line(0,y,bedWidth,y,y%50==0?0.35:0.16);
-        var gridBrush=new SolidColorBrush(Color.FromRgb(78,116,148));gridBrush.Freeze();
+        for(double x=0;x<bedWidth;x+=10)Line(x,0,x,bedDepth,x%50==0?0.55:0.25);
+        Line(bedWidth,0,bedWidth,bedDepth,0.65);
+        for(double y=0;y<bedDepth;y+=10)Line(0,y,bedWidth,y,y%50==0?0.55:0.25);
+        Line(0,bedDepth,bedWidth,bedDepth,0.65);
+        var gridBrush=new SolidColorBrush(Color.FromRgb(155,191,218));gridBrush.Freeze();
         var gridMat=new DiffuseMaterial(gridBrush);gridMat.Freeze();
         group.Children.Add(new GeometryModel3D(grid,gridMat){BackMaterial=gridMat});
     }
 
+    StlModel CenterOnBed(StlModel model)
+    {
+        var (min,max)=model.Bounds();
+        return model.Transform(new Vector3((float)(bedWidth/2)-(min.X+max.X)/2,(float)(bedDepth/2)-(min.Y+max.Y)/2,-min.Z),Vector3.Zero,1);
+    }
+    void CenterModel(object sender,RoutedEventArgs e)
+    {
+        if(activeModel is null)return;
+        activeModel=CenterOnBed(activeModel);transformBase=activeModel;ResetTransformFields();UpdateModel(true);
+    }
     void UpdateCamera()
     {
-        Vector3 target=activeModel is null?new((float)(bedWidth/2),(float)(bedDepth/2),0):center;
-        double span=activeModel is null?Math.Max(bedWidth,bedDepth):Math.Max(30,(activeModel.Bounds().Max-activeModel.Bounds().Min).Length());
-        double distance=Math.Max(40,span*1.65)*zoom;
+        var min=Vector3.Zero;var max=new Vector3((float)bedWidth,(float)bedDepth,0);
+        if(activeModel is not null){min=Vector3.Min(min,modelMin);max=Vector3.Max(max,modelMax);}
+        // Fit plate and model together, including parts outside the plate.
+        var mid=(min+max)*0.5f;
+        var target=new Point3D(mid.X,mid.Y,mid.Z)+pan;
+        double radius=Math.Max(1,(max-min).Length()/2);
+        double aspect=Math.Max(.05,ModelViewport.ActualWidth/Math.Max(1,ModelViewport.ActualHeight));
+        double hfov=ModelCamera.FieldOfView*Math.PI/180;
+        double vfov=2*Math.Atan(Math.Tan(hfov/2)/aspect);
+        double distance=radius/Math.Sin(Math.Min(hfov,vfov)/2)*1.1*zoom;
         double ya=yaw*Math.PI/180,pi=pitch*Math.PI/180;
-        var position=new Point3D(target.X+distance*Math.Cos(pi)*Math.Cos(ya),
-            target.Y+distance*Math.Cos(pi)*Math.Sin(ya),target.Z+distance*Math.Sin(pi));
+        var position=target+new Vector3D(distance*Math.Cos(pi)*Math.Cos(ya),distance*Math.Cos(pi)*Math.Sin(ya),distance*Math.Sin(pi));
         ModelCamera.Position=position;
-        ModelCamera.LookDirection=new Vector3D(target.X-position.X,target.Y-position.Y,target.Z-position.Z);
+        ModelCamera.LookDirection=target-position;
         ModelCamera.UpDirection=new Vector3D(0,0,1);
+        ModelCamera.NearPlaneDistance=Math.Max(.001,distance/10000);
+        ModelCamera.FarPlaneDistance=distance+radius*8+3000;
     }
-
-    void FitModel(object sender,RoutedEventArgs e){zoom=1;UpdateCamera();}
-    void TopModel(object sender,RoutedEventArgs e){yaw=0;pitch=89;zoom=1;UpdateCamera();}
-    void IsoModel(object sender,RoutedEventArgs e){yaw=45;pitch=35;zoom=1;UpdateCamera();}
+    Point3D? OnXY(Point mouse,double z)
+    {
+        if(ModelViewport.ActualWidth<1||ModelViewport.ActualHeight<1)return null;
+        var forward=ModelCamera.LookDirection;forward.Normalize();
+        var right=Vector3D.CrossProduct(forward,ModelCamera.UpDirection);right.Normalize();
+        var up=Vector3D.CrossProduct(right,forward);
+        double ratio=2*Math.Tan(ModelCamera.FieldOfView*Math.PI/360)/ModelViewport.ActualWidth;
+        var ray=forward+right*((mouse.X-ModelViewport.ActualWidth/2)*ratio)-up*((mouse.Y-ModelViewport.ActualHeight/2)*ratio);
+        if(Math.Abs(ray.Z)<1e-8)return null;
+        double t=(z-ModelCamera.Position.Z)/ray.Z;
+        return t>0?ModelCamera.Position+t*ray:null;
+    }
+    void FitModel(object sender,RoutedEventArgs e){zoom=1;pan=new();UpdateCamera();}
+    void TopModel(object sender,RoutedEventArgs e){yaw=0;pitch=89;FitModel(sender,e);}
+    void IsoModel(object sender,RoutedEventArgs e){yaw=45;pitch=35;FitModel(sender,e);}
+    void ModelViewportSizeChanged(object sender,SizeChangedEventArgs e){if(ModelCamera is not null)UpdateCamera();}
     void ModelMouseDown(object sender,MouseButtonEventArgs e)
     {
-        if(e.ChangedButton!=MouseButton.Left)return;
-        dragOrigin=e.GetPosition(ModelViewport);ModelViewport.CaptureMouse();
+        if(e.ChangedButton is not (MouseButton.Left or MouseButton.Middle or MouseButton.Right))return;
+        dragOrigin=e.GetPosition(ModelViewport);dragButton=e.ChangedButton;moveStart=null;moveDelta=Vector3.Zero;
+        if(dragButton==MouseButton.Right)
+        {
+            if(activeModel is null||partVisual is null)return;
+            moveStart=OnXY(dragOrigin,modelMin.Z);
+            if(moveStart is null)return;
+        }
+        if(sender is UIElement surface&&surface.CaptureMouse()){e.Handled=true;}else moveStart=null;
     }
     void ModelMouseMove(object sender,MouseEventArgs e)
     {
-        if(!ModelViewport.IsMouseCaptured)return;
-        if(e.LeftButton!=MouseButtonState.Pressed){ModelViewport.ReleaseMouseCapture();return;}
-        var next=e.GetPosition(ModelViewport);
-        yaw+=(next.X-dragOrigin.X)*0.45;
-        pitch=Math.Clamp(pitch+(next.Y-dragOrigin.Y)*0.45,-85,89);
-        dragOrigin=next;UpdateCamera();
+        if(sender is not UIElement surface||!surface.IsMouseCaptured)return;
+        var next=e.GetPosition(ModelViewport);var delta=next-dragOrigin;
+        if(dragButton==MouseButton.Left)
+        {yaw+=delta.X*.45;pitch=Math.Clamp(pitch+delta.Y*.45,5,89);UpdateCamera();}
+        else if(dragButton==MouseButton.Middle)
+        {
+            var forward=ModelCamera.LookDirection;double dist=forward.Length;forward.Normalize();
+            var right=Vector3D.CrossProduct(forward,ModelCamera.UpDirection);right.Normalize();
+            var up=Vector3D.CrossProduct(right,forward);
+            double scale=2*dist*Math.Tan(ModelCamera.FieldOfView*Math.PI/360)/Math.Max(1,ModelViewport.ActualWidth);
+            pan+=(-right*delta.X+up*delta.Y)*scale;UpdateCamera();
+        }
+        else if(moveStart is Point3D start&&activeModel is not null&&partVisual is not null&&OnXY(next,modelMin.Z) is Point3D end)
+        {
+            var d=end-start;moveDelta=new((float)d.X,(float)d.Y,0);
+            partVisual.Transform=new TranslateTransform3D(d.X,d.Y,0);
+        }
+        dragOrigin=next;e.Handled=true;
     }
-    void ModelMouseUp(object sender,MouseButtonEventArgs e){if(ModelViewport.IsMouseCaptured)ModelViewport.ReleaseMouseCapture();}
+    void ModelMouseUp(object sender,MouseButtonEventArgs e)
+    {
+        if(sender is not UIElement surface||!surface.IsMouseCaptured||e.ChangedButton!=dragButton)return;
+        surface.ReleaseMouseCapture();
+        if(dragButton==MouseButton.Right&&activeModel is not null&&moveDelta.LengthSquared()>1e-8)
+        {
+            activeModel=activeModel.Transform(moveDelta,Vector3.Zero,1);transformBase=activeModel;ResetTransformFields();UpdateModel(false);
+        }
+        moveStart=null;moveDelta=Vector3.Zero;e.Handled=true;
+    }
+    void ModelLostCapture(object sender,MouseEventArgs e)
+    {
+        if(partVisual is not null)partVisual.Transform=Transform3D.Identity;
+        // Mouse-up releases capture synchronously, so retain delta until it commits.
+    }
     void ModelMouseWheel(object sender,MouseWheelEventArgs e)
     {
         zoom=Math.Clamp(zoom*(e.Delta>0?0.86:1.16),0.08,30);
