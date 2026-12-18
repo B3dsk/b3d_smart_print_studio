@@ -4,17 +4,18 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using B3D.SmartPrint.Core;
+using Clipper2Lib;
 
 namespace B3D.SmartPrint.Modules.NativeSlicer;
 
-// FIRST-PASS, INDEPENDENT B3D 2D PATH PLANNER. Supports strictly convex, single-island
-// closed cross sections only. It explicitly refuses holes, concave/island layers and
-// open/non-manifold geometry rather than emitting dangerously incomplete paths.
+// B3D preview planner with Clipper2 polygon normalization and offsets.
+// Even-odd nesting defines holes independently of incoming mesh winding.
+// This module does not emit manufacturing G-code.
 public enum B3DPathRole { OuterWall, InnerWall, SolidInfill, SparseInfill }
 public sealed record B3DLayerPathSettings(
     double LineWidthMm, int WallCount, int BottomSolidLayers, int TopSolidLayers,
     double SparseLineSpacingMm, double SolidLineSpacingMm,
-    double SparseAngleDegrees, bool AlternateAngle)
+    double SparseAngleDegrees, bool AlternateAngle, double InfillOverlapMm=0)
 {
     public void Validate(double layerHeightMm)
     {
@@ -31,6 +32,7 @@ public sealed record B3DLayerPathSettings(
             throw new ArgumentOutOfRangeException(nameof(SparseLineSpacingMm));
         if (!double.IsFinite(SolidLineSpacingMm) || SolidLineSpacingMm < LineWidthMm * 0.8 || SolidLineSpacingMm > LineWidthMm * 1.2)
             throw new ArgumentOutOfRangeException(nameof(SolidLineSpacingMm));
+        if(!double.IsFinite(InfillOverlapMm)||InfillOverlapMm<0||InfillOverlapMm>LineWidthMm*0.5)throw new ArgumentOutOfRangeException(nameof(InfillOverlapMm));
         if (!double.IsFinite(SparseAngleDegrees)) throw new ArgumentOutOfRangeException(nameof(SparseAngleDegrees));
     }
 }
@@ -40,171 +42,184 @@ public sealed record B3DLayerPath(B3DPathRole Role, int LayerIndex, double Z,
 public sealed record B3DLayerPreview(IReadOnlyList<B3DLayerPath> Paths, IReadOnlyList<string> Warnings,
     int LayerCount, bool ManufacturingReady);
 
+public sealed record B3DPlanningProgress(int CompletedLayers, int TotalLayers);
+
 public static class B3DLayerPathPlanner
 {
     const double Eps = 1e-7;
-    static double Cross(PathPoint a, PathPoint b) => a.X*b.Y-a.Y*b.X;
-    static PathPoint Minus(PathPoint a, PathPoint b) => new(a.X-b.X,a.Y-b.Y);
-    static PathPoint Plus(PathPoint a, PathPoint b) => new(a.X+b.X,a.Y+b.Y);
-    static PathPoint Scale(PathPoint a,double scale) => new(a.X*scale,a.Y*scale);
-    static double Length(PathPoint a) => Math.Sqrt(a.X*a.X+a.Y*a.Y);
-    static double Area(IReadOnlyList<PathPoint> p)
+    const int Precision = 5;
+    const int MaxPaths = 200_000;
+
+    static PathsD Normalize(SliceLayer layer, CancellationToken cancellation)
     {
-        double a=0;
-        for(var i=0;i<p.Count;i++)a+=Cross(p[i],p[(i+1)%p.Count]);
-        return a*0.5;
-    }
-    static PathPoint[] Clean(IReadOnlyList<SlicePoint> input)
-    {
-        var list=new List<PathPoint>();
-        foreach(var p in input)
+        var input = new PathsD();
+        var totalVertices = 0;
+        foreach (var contour in layer.ClosedContours)
         {
-            if(!double.IsFinite(p.X) || !double.IsFinite(p.Y))throw new InvalidDataException("Invalid polygon coordinates.");
-            var candidate=new PathPoint(p.X,p.Y);
-            if(list.Count==0 || Length(Minus(candidate,list[^1]))>Eps)list.Add(candidate);
-        }
-        if(list.Count>1 && Length(Minus(list[0],list[^1]))<=Eps)list.RemoveAt(list.Count-1);
-        bool changed=true;
-        while(changed && list.Count>=3)
-        {
-            changed=false;
-            for(int i=0;i<list.Count;i++)
+            cancellation.ThrowIfCancellationRequested();
+            if (contour.Count < 4 || contour[0] != contour[^1])
+                throw new InvalidDataException("Contour is not explicitly closed.");
+            var path = new PathD();
+            foreach (var p in contour)
             {
-                var prev=list[(i-1+list.Count)%list.Count];var at=list[i];var next=list[(i+1)%list.Count];
-                var first=Minus(at,prev);var second=Minus(next,at);
-                if(Length(first)<Eps || Length(second)<Eps ||
-                    (Math.Abs(Cross(first,second)) <= 1e-8*Length(first)*Length(second) &&
-                     first.X*second.X+first.Y*second.Y > 0))
-                {list.RemoveAt(i);changed=true;break;}
+                if (!double.IsFinite(p.X) || !double.IsFinite(p.Y) || Math.Abs(p.X)>1_000_000 || Math.Abs(p.Y)>1_000_000)
+                    throw new InvalidDataException("Invalid or excessive polygon coordinates.");
+                if (path.Count==0 || Math.Abs(path[^1].x-p.X)>Eps || Math.Abs(path[^1].y-p.Y)>Eps)
+                    path.Add(new PointD(p.X,p.Y));
             }
+            if (path.Count>1) path.RemoveAt(path.Count-1);
+            path=Clipper.TrimCollinear(path, Precision);
+            totalVertices+=path.Count;
+            if (path.Count<3 || Math.Abs(Clipper.Area(path))<1e-8)
+                throw new InvalidDataException("Degenerate polygon.");
+            if (totalVertices>20_000) throw new InvalidDataException("Preview vertex limit exceeded.");
+            input.Add(path);
         }
-        return list.ToArray();
+        // Resolve winding, nesting, concavity and island topology before offsetting.
+        return Clipper.BooleanOp(ClipType.Union, input, null, FillRule.EvenOdd, Precision);
     }
-    static bool IsStrictlyConvex(PathPoint[] polygon)
+
+    static PathsD Inset(PathsD region, double distance) =>
+        Clipper.InflatePaths(region,-distance,JoinType.Miter,EndType.Polygon,2.0,Precision);
+
+    static void AddPath(List<B3DLayerPath> paths, IReadOnlyList<PathPoint> points,
+        int layer,double z,B3DPathRole role)
     {
-        if(polygon.Length<3)return false;
-        var sign=Math.Sign(Area(polygon));
-        if(sign==0)return false;
-        for(var i=0;i<polygon.Length;i++)
-        {
-            var a=Minus(polygon[(i+1)%polygon.Length],polygon[i]);
-            var b=Minus(polygon[(i+2)%polygon.Length],polygon[(i+1)%polygon.Length]);
-            if(Cross(a,b)*sign < -Eps)return false;
-        }
-        return true;
+        if (paths.Count>=MaxPaths) throw new InvalidDataException("Preview path limit exceeded.");
+        double length=0;
+        for (int i=1;i<points.Count;i++)
+            length+=Math.Sqrt(Math.Pow(points[i].X-points[i-1].X,2)+Math.Pow(points[i].Y-points[i-1].Y,2));
+        if (length>Eps) paths.Add(new(role,layer,z,points,length));
     }
-    static PathPoint[]? OffsetConvex(PathPoint[] polygon,double distance)
+
+    static void AddWalls(List<B3DLayerPath> output, PathsD region,int layer,double z,B3DPathRole role)
     {
-        if(distance<0 || !double.IsFinite(distance))throw new ArgumentOutOfRangeException(nameof(distance));
-        var orientation=Math.Sign(Area(polygon));
-        var lines=new (PathPoint P,PathPoint D)[polygon.Length];
-        for(int i=0;i<polygon.Length;i++)
+        foreach (var ring in region)
         {
-            var a=polygon[i];var d=Minus(polygon[(i+1)%polygon.Length],a);
-            double len=Length(d);
-            if(len<=Eps)return null;
-            var inside=new PathPoint(-orientation*d.Y/len,orientation*d.X/len);
-            lines[i]=(Plus(a,Scale(inside,distance)),d);
+            if (ring.Count<3) continue;
+            var points=ring.Select(p=>new PathPoint(p.x,p.y)).ToList();
+            points.Add(points[0]);
+            AddPath(output,points,layer,z,role);
         }
-        var result=new PathPoint[polygon.Length];
-        for(int i=0;i<polygon.Length;i++)
-        {
-            var before=lines[(i-1+lines.Length)%lines.Length];var current=lines[i];
-            double denom=Cross(before.D,current.D);
-            if(Math.Abs(denom)<Eps)return null;
-            double t=Cross(Minus(current.P,before.P),current.D)/denom;
-            result[i]=Plus(before.P,Scale(before.D,t));
-            if(!double.IsFinite(result[i].X)||!double.IsFinite(result[i].Y))return null;
-        }
-        if(Area(result)*orientation<=1e-8)return null;
-        for(var i=0;i<polygon.Length;i++)
-        {
-            var edge=Minus(polygon[(i+1)%polygon.Length],polygon[i]);
-            var required=distance*Length(edge);
-            foreach(var v in result)
-                if(Cross(edge,Minus(v,polygon[i]))*orientation < required-1e-6)return null;
-        }
-        return result;
     }
-    static void AddClosed(List<B3DLayerPath> result,PathPoint[] polygon,int layer,double z,B3DPathRole role)
-    {
-        var points=new PathPoint[polygon.Length+1];Array.Copy(polygon,points,polygon.Length);points[^1]=points[0];
-        double distance=0;
-        for(int i=1;i<points.Length;i++)distance+=Length(Minus(points[i],points[i-1]));
-        result.Add(new(role,layer,z,points,distance));
-    }
-    static void Raster(List<B3DLayerPath> paths,PathPoint[] polygon,int layer,double z,
+
+    static void Raster(List<B3DLayerPath> paths, PathsD region,int layer,double z,
         double spacing,double angle,B3DPathRole role,CancellationToken cancellation)
     {
+        if (region.Count==0) return;
         double rad=(angle%360)*Math.PI/180,cos=Math.Cos(rad),sin=Math.Sin(rad);
-        var poly=polygon.Select(p=>new PathPoint(p.X*cos+p.Y*sin,-p.X*sin+p.Y*cos)).ToArray();
-        double low=poly.Min(p=>p.Y),high=poly.Max(p=>p.Y);
+        var rings=region.Select(r=>r.Select(p=>new PathPoint(p.x*cos+p.y*sin,-p.x*sin+p.y*cos)).ToArray()).ToArray();
+        double low=rings.Min(r=>r.Min(p=>p.Y)), high=rings.Max(r=>r.Max(p=>p.Y));
         int rows=checked((int)Math.Ceiling((high-low)/spacing));
-        if(rows>200000)throw new InvalidDataException("Preview scanline limit exceeded.");
+        if(rows>200_000) throw new InvalidDataException("Preview scanline limit exceeded.");
         for(int row=0;row<rows;row++)
         {
             cancellation.ThrowIfCancellationRequested();
-            var y=low+(row+0.5)*spacing;
+            double y=low+(row+0.5)*spacing;
+            if(y>=high) break;
             var xs=new List<double>();
-            for(int j=0;j<poly.Length;j++)
+            foreach (var ring in rings)
+            for(int j=0;j<ring.Length;j++)
             {
-                var a=poly[j];var b=poly[(j+1)%poly.Length];
+                var a=ring[j];var b=ring[(j+1)%ring.Length];
                 if((a.Y<=y&&b.Y>y)||(b.Y<=y&&a.Y>y))
                     xs.Add(a.X+(y-a.Y)*(b.X-a.X)/(b.Y-a.Y));
             }
             xs.Sort();
-            // The final centered scanline can legitimately land just outside the polygon
-            // when the span is not an exact multiple of spacing. Vertex touches may also
-            // produce numerically duplicated crossings. Both cases are safe to normalize.
-            if(xs.Count==0)continue;
-            var unique=new List<double>(xs.Count);
-            foreach(var x in xs)
-                if(unique.Count==0 || Math.Abs(x-unique[^1])>Eps)unique.Add(x);
-            if(unique.Count==0)continue;
-            if(unique.Count!=2)
-                throw new InvalidDataException($"Unsafe scanline intersection count for convex path: {unique.Count}.");
-            if(unique[1]-unique[0]<=Eps)continue;
-            var first=(row%2==0)?unique[0]:unique[1];var second=(row%2==0)?unique[1]:unique[0];
-            PathPoint Unrotate(double x)=>new(x*cos-y*sin,x*sin+y*cos);
-            paths.Add(new(role,layer,z,new[]{Unrotate(first),Unrotate(second)},Math.Abs(second-first)));
+            if(xs.Count%2!=0) throw new InvalidDataException("Unpaired scanline intersections.");
+            // Pair crossings across ALL rings: gaps and holes never receive fill segments.
+            for(int offset=0;offset<xs.Count;offset+=2)
+            {
+                // Reverse the order of the intervals too. Otherwise the nozzle
+                // jumps across a hole and back again on every odd row.
+                int pair = row%2==0 ? offset : xs.Count - 2 - offset;
+                double a=xs[pair],b=xs[pair+1];
+                if(b-a<=Eps) continue;
+                if(row%2!=0) (a,b)=(b,a);
+                PathPoint Unrotate(double x)=>new(x*cos-y*sin,x*sin+y*cos);
+                AddPath(paths,new[]{Unrotate(a),Unrotate(b)},layer,z,role);
+            }
         }
     }
+
     public static B3DLayerPreview Plan(SliceStack slices,B3DLayerPathSettings settings,
-        CancellationToken cancellation=default)
+        CancellationToken cancellation=default,IProgress<B3DPlanningProgress>? progress=null)
     {
         ArgumentNullException.ThrowIfNull(slices);ArgumentNullException.ThrowIfNull(settings);
         settings.Validate(slices.Height);
-        if(slices.Layers.Count>20000)throw new InvalidDataException("Too many layers.");
+        if(slices.Layers.Count>20_000) throw new InvalidDataException("Too many layers.");
         var output=new List<B3DLayerPath>();var warnings=new List<string>(slices.Warnings);
+        var regions=new PathsD?[slices.Layers.Count];
+        PathsD Region(int index)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if(index<0 || index>=slices.Layers.Count) return new PathsD();
+            if(regions[index] is not null) return regions[index]!;
+            var source=slices.Layers[index];
+            return regions[index]=source.OpenChains!=0 || source.ClosedContours.Count==0
+                ? new PathsD() : Normalize(source,cancellation);
+        }
+        PathsD Op(ClipType operation, PathsD a, PathsD b) =>
+            Clipper.BooleanOp(operation,a,b,FillRule.NonZero,Precision);
+        progress?.Report(new(0,slices.Layers.Count));
         for(int i=0;i<slices.Layers.Count;i++)
         {
-            cancellation.ThrowIfCancellationRequested();var layer=slices.Layers[i];
-            if(layer.OpenChains!=0 || layer.ClosedContours.Count!=1)
+            cancellation.ThrowIfCancellationRequested();
+            var layer=slices.Layers[i];
+            if (!double.IsFinite(layer.Z)) throw new InvalidDataException("Invalid layer Z.");
+            if(layer.OpenChains!=0 || layer.ClosedContours.Count==0)
+                warnings.Add($"Layer {i+1}: closed, non-branching contours required; layer skipped.");
+            else
             {
-                warnings.Add($"Layer {i+1}: single closed contour required; layer skipped.");continue;
+                var region=Region(i);
+                if(region.Count==0) warnings.Add($"Layer {i+1}: empty polygon region after normalization; layer skipped.");
+                else
+                {
+                    if(region.Count != layer.ClosedContours.Count)
+                        warnings.Add($"Layer {i+1}: intersecting or collapsed contours changed the number of rings.");
+                    for(int wall=0;wall<settings.WallCount;wall++)
+                    {
+                        cancellation.ThrowIfCancellationRequested();
+                        var inset=Inset(region,(wall+0.5)*settings.LineWidthMm);
+                        if(inset.Count==0)
+                        { warnings.Add($"Layer {i+1}: wall #{wall+1} would collapse; walls stopped.");break; }
+                        if(inset.Count != region.Count)
+                            warnings.Add($"Layer {i+1}: wall #{wall+1} split or collapsed a feature.");
+                        AddWalls(output,inset,i,layer.Z,wall==0?B3DPathRole.OuterWall:B3DPathRole.InnerWall);
+                    }
+                    var inner=Inset(region,(settings.WallCount+0.5)*settings.LineWidthMm-settings.InfillOverlapMm);
+                    var angle=settings.SparseAngleDegrees+(settings.AlternateAngle && i%2==1?90:0);
+                    if(inner.Count==0) warnings.Add($"Layer {i+1}: no internal fill region.");
+                    else if(settings.SparseLineSpacingMm==settings.SolidLineSpacingMm)
+                    {
+                        // One continuous raster prevents doubled lines and gaps where a
+                        // top/bottom skin meets a fully dense core.
+                        Raster(output,inner,i,layer.Z,settings.SolidLineSpacingMm,angle,B3DPathRole.SolidInfill,cancellation);
+                    }
+                    else
+                    {
+                        // A point is internal only when it remains covered through ALL
+                        // requested adjacent layers. This finds ledges, hole roofs and
+                        // new islands, rather than marking only the ends of the stack.
+                        var coveredBelow=inner;
+                        for(int depth=1;depth<=settings.BottomSolidLayers && coveredBelow.Count>0;depth++)
+                            coveredBelow=Op(ClipType.Intersection,coveredBelow,Region(i-depth));
+                        var coveredAbove=inner;
+                        for(int depth=1;depth<=settings.TopSolidLayers && coveredAbove.Count>0;depth++)
+                            coveredAbove=Op(ClipType.Intersection,coveredAbove,Region(i+depth));
+                        var bottom=Op(ClipType.Difference,inner,coveredBelow);
+                        var top=Op(ClipType.Difference,inner,coveredAbove);
+                        var solid=Op(ClipType.Union,bottom,top);
+                        var sparse=Op(ClipType.Difference,inner,solid);
+                        Raster(output,solid,i,layer.Z,settings.SolidLineSpacingMm,angle,B3DPathRole.SolidInfill,cancellation);
+                        Raster(output,sparse,i,layer.Z,settings.SparseLineSpacingMm,angle,B3DPathRole.SparseInfill,cancellation);
+                    }
+                }
             }
-            var polygon=Clean(layer.ClosedContours[0]);
-            if(!IsStrictlyConvex(polygon))
-            {
-                warnings.Add($"Layer {i+1}: non-convex or invalid polygon; layer skipped.");continue;
-            }
-            var initialCount=output.Count;
-            for(int wall=0;wall<settings.WallCount;wall++)
-            {
-                var path=OffsetConvex(polygon,(wall+0.5)*settings.LineWidthMm);
-                if(path is null){warnings.Add($"Layer {i+1}: wall #{wall+1} would collapse; walls stopped.");break;}
-                AddClosed(output,path,i,layer.Z,wall==0?B3DPathRole.OuterWall:B3DPathRole.InnerWall);
-            }
-            if(output.Count==initialCount)continue;
-            var inner=OffsetConvex(polygon,(settings.WallCount+0.5)*settings.LineWidthMm);
-            if(inner is null){warnings.Add($"Layer {i+1}: no safe internal fill region.");continue;}
-            var full=i<settings.BottomSolidLayers || i>=slices.Layers.Count-settings.TopSolidLayers;
-            var spacing=full?settings.SolidLineSpacingMm:settings.SparseLineSpacingMm;
-            var angle=settings.SparseAngleDegrees+(settings.AlternateAngle && i%2==1?90.0:0.0);
-            Raster(output,inner,i,layer.Z,spacing,angle,full?B3DPathRole.SolidInfill:B3DPathRole.SparseInfill,cancellation);
-            if(output.Count>200_000)throw new InvalidDataException("Preview path limit exceeded.");
+            progress?.Report(new(i+1,slices.Layers.Count));
         }
-        warnings.Add("DEVELOPMENT PREVIEW ONLY: complex meshes, firmware, extrusion, supports and travel are not validated. Manufacturing G-code is disabled.");
-        return new B3DLayerPreview(output,warnings,slices.Layers.Count,false);
+        cancellation.ThrowIfCancellationRequested();
+        warnings.Add("DEVELOPMENT PREVIEW: no extrusion, travel, retraction, supports or firmware validation. Solid regions use adjacent layer coverage; bridges and supporting structures are not validated. Manufacturing G-code is disabled.");
+        return new(output,warnings,slices.Layers.Count,false);
     }
 }

@@ -1,0 +1,406 @@
+<Window x:Class="B3D.SmartPrint.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:B3D.SmartPrint"
+        Title="B3D SmartPrint Studio" Height="870" Width="1460" MinWidth="980" MinHeight="620"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource WindowBg}"
+        Foreground="{DynamicResource TextFg}" FontFamily="Segoe UI" FontSize="13"
+        UseLayoutRounding="True" PreviewKeyDown="OnShortcut">
+ <Window.Resources>
+  <SolidColorBrush x:Key="WindowBg" Color="#0C121C"/>
+  <SolidColorBrush x:Key="PanelBg" Color="#172130"/>
+  <SolidColorBrush x:Key="InputBg" Color="#0E1724"/>
+  <SolidColorBrush x:Key="TextFg" Color="#EAF1FA"/>
+  <SolidColorBrush x:Key="Muted" Color="#A8BBD0"/>
+  <SolidColorBrush x:Key="AccentBrush" Color="#1967B9"/>
+  <SolidColorBrush x:Key="OutlineBrush" Color="#334459"/>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="#2B4058"/>
+   <Setter Property="Foreground" Value="White"/>
+   <Setter Property="Padding" Value="10,7"/>
+   <Setter Property="Margin" Value="3"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="Chrome" Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
+       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Opacity" Value="0.84"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Chrome" Property="Opacity" Value="0.64"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value="0.42"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="TextBox">
+   <Setter Property="Background" Value="{DynamicResource InputBg}"/>
+   <Setter Property="Foreground" Value="{DynamicResource TextFg}"/>
+   <Setter Property="CaretBrush" Value="White"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}"/>
+   <Setter Property="Padding" Value="7,5"/><Setter Property="Margin" Value="3"/>
+   <Style.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="#5CB8FF"/></Trigger></Style.Triggers>
+  </Style>
+  <Style TargetType="ComboBox">
+   <Setter Property="Margin" Value="3"/><Setter Property="Padding" Value="6,5"/>
+   <Setter Property="Foreground" Value="#111827"/>
+  </Style>
+  <Style TargetType="CheckBox">
+   <Setter Property="Foreground" Value="{DynamicResource TextFg}"/>
+   <Setter Property="Margin" Value="4,7"/>
+  </Style>
+  <Style TargetType="Expander">
+   <Setter Property="Foreground" Value="{DynamicResource TextFg}"/>
+   <Setter Property="Margin" Value="2,6"/>
+   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+  </Style>
+  <Style TargetType="GroupBox">
+   <Setter Property="Foreground" Value="{DynamicResource TextFg}"/>
+   <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}"/>
+   <Setter Property="Margin" Value="4"/><Setter Property="Padding" Value="8"/>
+  </Style>
+  <Style TargetType="TextBlock">
+   <Setter Property="Margin" Value="3"/><Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style x:Key="Caption" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+   <Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="FontSize" Value="12"/>
+   <Setter Property="Margin" Value="4,7,3,1"/>
+  </Style>
+  <Style x:Key="Heading" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+   <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="15"/>
+   <Setter Property="Margin" Value="3,5,3,6"/>
+  </Style>
+  <Style x:Key="Divider" TargetType="Border">
+   <Setter Property="Height" Value="1"/><Setter Property="Margin" Value="3,10"/>
+   <Setter Property="Background" Value="{StaticResource OutlineBrush}"/>
+  </Style>
+  <Style TargetType="TabItem">
+   <Setter Property="Padding" Value="17,10"/><Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="TabItem">
+      <Border Name="TabChrome" BorderThickness="0,0,0,2" BorderBrush="Transparent" Background="Transparent" Padding="{TemplateBinding Padding}">
+       <ContentPresenter ContentSource="Header" HorizontalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="TabChrome" Property="Background" Value="#203044"/></Trigger>
+       <Trigger Property="IsSelected" Value="True">
+        <Setter TargetName="TabChrome" Property="BorderBrush" Value="#55DDBE"/>
+        <Setter Property="Foreground" Value="White"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+ </Window.Resources>
+ <DockPanel>
+  <Border DockPanel.Dock="Top" Background="{StaticResource PanelBg}" Padding="16,9">
+   <DockPanel LastChildFill="False">
+    <Path DockPanel.Dock="Left" Stroke="#55DDBE" StrokeThickness="2.4" StrokeLineJoin="Round"
+          Data="M 1,9 L 17,1 33,9 17,17 Z M 1,15 L 17,23 33,15 M 1,21 L 17,29 33,21" VerticalAlignment="Center"/>
+    <TextBlock DockPanel.Dock="Left" Margin="12,0,10,0" FontSize="19" VerticalAlignment="Center">
+     <Run FontWeight="Bold">B3D</Run> SmartPrint Studio
+    </TextBlock>
+    <TextBlock x:Name="BuildLabel" DockPanel.Dock="Left" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#F6C486" Text="Vývojová verzia  •  Bez overenia na fyzickej tlačiarni"/>
+   </DockPanel>
+  </Border>
+  <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBg}" Padding="12,3">
+   <TextBlock x:Name="Status" Text="Otvorte model alebo vyskúšajte ukážkovú kocku." TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Muted}"/>
+  </Border>
+  <TabControl Background="{StaticResource WindowBg}" Foreground="{StaticResource TextFg}" BorderThickness="0" Padding="0" Margin="8,0,8,8">
+   <TabItem x:Name="ModelTab" Header="Pracovná plocha" IsSelected="True">
+    <Grid Margin="0,7,0,0" AllowDrop="True" PreviewDragOver="ModelDragOver" Drop="ModelDrop">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <Grid.ColumnDefinitions>
+      <ColumnDefinition x:Name="ToolsColumn" Width="258"/><ColumnDefinition Width="*"/><ColumnDefinition Width="306"/>
+     </Grid.ColumnDefinitions>
+     <Border Grid.ColumnSpan="3" Background="{StaticResource PanelBg}" CornerRadius="8" Padding="6" Margin="0,0,0,8">
+      <DockPanel>
+       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <Button x:Name="PrepareModeButton" Content="Príprava" Click="ShowPrepare"/>
+        <Button x:Name="PreviewModeButton" Content="Náhľad vrstiev" Click="ShowPrintPreview" IsEnabled="False"/>
+        <Button x:Name="WorkspaceSlice" Content="Rozrezať na vrstvy" ToolTip="Ctrl + Enter" Padding="18,8" Click="RunNonplanar" Background="#08765E" FontWeight="SemiBold"/>
+       </StackPanel>
+       <WrapPanel>
+        <Button x:Name="OpenStlButton" Content="Otvoriť STL / 3MF" Click="OpenStl" ToolTip="Ctrl + O" Background="{StaticResource AccentBrush}"/>
+        <Button Content="Ukážka" Click="OpenSample" ToolTip="Otvoriť skúšobnú kocku 20 mm" Margin="3,3,0,3"/>
+        <Button x:Name="MoreSamples" Content="▾" Click="ShowSamples" Padding="7,5" Margin="1,3,3,3"
+                ToolTip="Ďalšie skúšobné modely" AutomationProperties.Name="Ďalšie skúšobné modely">
+         <Button.ContextMenu>
+          <ContextMenu Placement="Bottom" Foreground="#162C44" Background="#F4F7FA">
+           <MenuItem Header="Kocka 20 mm" Click="OpenSample"/>
+           <MenuItem Header="Diel v tvare L" Tag="01_Concave_L.stl" Click="OpenSample"/>
+           <MenuItem Header="Dva samostatné diely" Tag="02_Two_Islands.stl" Click="OpenSample"/>
+           <MenuItem Header="Hranol s otvorom" Tag="03_Square_Tube_Hole.stl" Click="OpenSample"/>
+           <MenuItem Header="Previs" Tag="04_Nonplanar_Overhang.stl" Click="OpenSample"/>
+           <MenuItem Header="Zakrivená strecha" Tag="05_Conformal_Roof.stl" Click="OpenSample"/>
+          </ContextMenu>
+         </Button.ContextMenu>
+        </Button>
+        <Button x:Name="UndoButton" Content="Späť" Click="UndoEdit" IsEnabled="False" ToolTip="Ctrl + Z"/>
+        <Button x:Name="RedoButton" Content="Znova" Click="RedoEdit" IsEnabled="False" ToolTip="Ctrl + Y"/>
+        <Button Content="Odstrániť" Click="RemoveModel" ToolTip="Delete"/>
+       </WrapPanel>
+      </DockPanel>
+     </Border>
+     <Border Grid.Row="1" x:Name="ToolPanel" Background="{StaticResource PanelBg}" CornerRadius="8" Padding="10">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+       <StackPanel>
+        <TextBlock Text="Model" Style="{StaticResource Heading}"/>
+        <TextBlock x:Name="ModelName" Text="Žiadny model" Foreground="#78C8FF" FontWeight="SemiBold"/>
+        <TextBlock x:Name="ModelInfo" Text="Rozmery STL sa čítajú v mm."/>
+        <TextBlock x:Name="MeshStatus" Foreground="{StaticResource Muted}"/>
+        <TextBlock x:Name="BedWarning" Foreground="#FFC16E"/>
+        <Border Style="{StaticResource Divider}"/>
+        <StackPanel x:Name="ModelActions" IsEnabled="False">
+         <TextBlock Text="Umiestnenie" Style="{StaticResource Heading}"/>
+         <UniformGrid Columns="2">
+          <Button Content="Na stred" Click="CenterModel"/><Button Content="Na podložku" Click="PlaceOnBed"/>
+         </UniformGrid>
+         <TextBlock Text="Posun X / Y / Z (mm)" Style="{StaticResource Caption}"/>
+         <UniformGrid Columns="3"><TextBox x:Name="MoveX" Text="0"/><TextBox x:Name="MoveY" Text="0"/><TextBox x:Name="MoveZ" Text="0"/></UniformGrid>
+         <TextBlock Text="Otočenie X / Y / Z (°)" Style="{StaticResource Caption}"/>
+         <UniformGrid Columns="3"><TextBox x:Name="RotX" Text="0"/><TextBox x:Name="RotY" Text="0"/><TextBox x:Name="RotZ" Text="0"/></UniformGrid>
+         <TextBlock Text="Mierka (%)" Style="{StaticResource Caption}"/>
+         <DockPanel><Button DockPanel.Dock="Right" Content="Použiť" Click="TransformModel" Background="{StaticResource AccentBrush}"/><TextBox x:Name="ScaleModel" Text="100"/></DockPanel>
+         <UniformGrid Columns="3">
+          <Button Content="X +90°" Tag="X" Click="TurnModel"/><Button Content="Y +90°" Tag="Y" Click="TurnModel"/><Button Content="Z +90°" Tag="Z" Click="TurnModel"/>
+         </UniformGrid>
+         <Expander Header="Zrkadlenie a kópie">
+          <StackPanel>
+           <UniformGrid Columns="3"><Button Content="Os X" Tag="X" Click="MirrorModel"/><Button Content="Os Y" Tag="Y" Click="MirrorModel"/><Button Content="Os Z" Tag="Z" Click="MirrorModel"/></UniformGrid>
+           <TextBlock Text="Celkový počet dielov / medzera (mm)" Style="{StaticResource Caption}"/>
+           <UniformGrid Columns="2"><TextBox x:Name="Copies" Text="2"/><TextBox x:Name="Gap" Text="5"/></UniformGrid>
+           <Button Content="Rozložiť kópie na podložke" Click="ArrangeCopies"/>
+          </StackPanel>
+         </Expander>
+         <Expander Header="Orientácia a riziko podpier">
+          <StackPanel>
+           <TextBlock x:Name="ProtectedLabel" Text="Shift + klik na rovinnú plochu"/>
+           <CheckBox x:Name="CompareCavities" Content="Porovnať aj dutiny" IsChecked="True"/>
+           <Button Content="Porovnať 6 orientácií" Click="CompareOrientation"/>
+           <ListBox x:Name="Orientations" MaxHeight="185" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Summary}" Foreground="Black"/></DataTemplate></ListBox.ItemTemplate>
+           </ListBox>
+           <Button Content="Použiť vybranú polohu" Click="ApplyOrientation"/>
+          </StackPanel>
+         </Expander>
+         <Expander Header="Redukcia siete"><local:B3DMeshReductionPanel x:Name="ModelReductionPanel"/></Expander>
+         <Button Content="Obnoviť pôvodný model" Click="ResetModel"/>
+         <Button Content="Uložiť nový STL…" Click="ExportStl"/>
+         <Button Content="Uložiť samostatné telesá…" Click="SplitBodies"/>
+        </StackPanel>
+       </StackPanel>
+      </ScrollViewer>
+     </Border>
+     <Grid Grid.Row="1" Grid.Column="1" Margin="8,0">
+      <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Grid x:Name="PrepareHost">
+       <Border Background="#101B28" BorderBrush="{StaticResource OutlineBrush}" BorderThickness="1" CornerRadius="8">
+        <Grid x:Name="ModelSurface" Background="Transparent"
+              PreviewMouseDown="ModelMouseDown" PreviewMouseMove="ModelMouseMove" PreviewMouseUp="ModelMouseUp"
+              PreviewMouseWheel="ModelMouseWheel" LostMouseCapture="ModelLostCapture">
+         <Viewport3D x:Name="ModelViewport" ClipToBounds="True" SizeChanged="ModelViewportSizeChanged">
+          <Viewport3D.Camera><PerspectiveCamera x:Name="ModelCamera" Position="180,160,160" LookDirection="-180,-160,-160" UpDirection="0,0,1" FieldOfView="50"/></Viewport3D.Camera>
+          <ModelVisual3D><ModelVisual3D.Content><AmbientLight Color="#808693"/></ModelVisual3D.Content></ModelVisual3D>
+          <ModelVisual3D><ModelVisual3D.Content><DirectionalLight Color="#FFF6E9" Direction="-1,-0.5,-1.7"/></ModelVisual3D.Content></ModelVisual3D>
+         </Viewport3D>
+         <TextBlock x:Name="ModelViewLabel" IsHitTestVisible="False" Text="Podložka 01" HorizontalAlignment="Left" VerticalAlignment="Top" Foreground="{StaticResource Muted}" Padding="10"/>
+        </Grid>
+       </Border>
+       <WrapPanel VerticalAlignment="Top" HorizontalAlignment="Right" Margin="6">
+        <Button Content="Celok" Click="FitModel"/><Button Content="Diel" Click="FocusModel"/>
+        <Button Content="Zhora" Click="TopModel"/><Button Content="3D" Click="IsoModel"/>
+       </WrapPanel>
+       <Border x:Name="ModelHint" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="20" Margin="12" Background="#F2162538" CornerRadius="10" BorderBrush="#44617D" BorderThickness="1">
+        <StackPanel>
+         <TextBlock Text="Presuň sem STL alebo 3MF" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center"/>
+         <Button Content="Vybrať súbor…" Click="OpenStl" Background="{StaticResource AccentBrush}" Margin="3,14,3,3"/>
+         <Button Content="Vyskúšať kocku 20 mm" Click="OpenSample"/>
+        </StackPanel>
+       </Border>
+      </Grid>
+      <ContentControl x:Name="PrintPreviewHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed"/>
+      <Border Grid.Row="1" Background="{StaticResource PanelBg}" Padding="6" Margin="0,6,0,0" CornerRadius="6">
+       <DockPanel>
+        <TextBlock DockPanel.Dock="Right" x:Name="PlateStatus" Text="200 × 200 mm" FontWeight="SemiBold"/>
+        <TextBlock x:Name="MouseHelp" Foreground="{StaticResource Muted}" FontSize="12"/>
+       </DockPanel>
+      </Border>
+     </Grid>
+     <Border Grid.Row="1" Grid.Column="2" Background="{StaticResource PanelBg}" CornerRadius="8" Padding="10">
+      <DockPanel>
+       <StackPanel DockPanel.Dock="Bottom">
+        <Border Style="{StaticResource Divider}"/>
+        <TextBlock x:Name="NonplanarSummary" Text="Pridaj model." FontWeight="SemiBold" MaxHeight="76" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+        <Button Content="Nastavenia exportu" Click="ShowExportSettings"/>
+        <Expander x:Name="Checks" Header="Výsledky kontrol">
+         <TextBox x:Name="NonplanarIssues" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="128"/>
+        </Expander>
+        <Button x:Name="NonplanarCancelButton" Content="Zrušiť výpočet" Click="CancelNonplanar" Visibility="Collapsed"/>
+        <ProgressBar x:Name="NonplanarProgress" Height="5" Margin="4" Visibility="Collapsed"/>
+        <TextBlock x:Name="NonplanarStage" Foreground="{StaticResource Muted}" Text="Pripravené"/>
+       </StackPanel>
+       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+         <TextBlock Text="Tlačiareň" Style="{StaticResource Heading}"/>
+         <ComboBox x:Name="NpPrinter" SelectedIndex="0">
+          <ComboBoxItem Content="Vlastná • Marlin XYZ"/><ComboBoxItem Content="Bambu Lab P1S • 0,4 mm"/><ComboBoxItem Content="Bambu Lab H2S • 0,4 mm"/>
+         </ComboBox>
+         <TextBlock Text="Pracovný priestor X / Y / Z (mm)" Style="{StaticResource Caption}"/>
+         <UniformGrid Columns="3"><TextBox x:Name="PrintBedX" AutomationProperties.Name="Šírka podložky" Text="200"/><TextBox x:Name="PrintBedY" AutomationProperties.Name="Hĺbka podložky" Text="200"/><TextBox x:Name="PrintMaxZ" AutomationProperties.Name="Maximálna výška Z" Text="200"/></UniformGrid>
+         <Expander x:Name="BambuOptions" Header="Referencia Bambu Studio" Visibility="Collapsed">
+          <StackPanel>
+           <Button Content="Načítať referenciu…" Click="LoadBambuCarrier"/>
+           <TextBlock x:Name="BambuCarrierText" Foreground="#FFC16E"/>
+           <CheckBox x:Name="BambuSameModel"><TextBlock Text="Referencia zodpovedá modelu, polohe, tryske, podložke, materiálu aj slotu AMS."/></CheckBox>
+           <TextBlock Text="Použi ten istý diel v rovnakej polohe s Y ≥ 20 mm. Jeden materiál, bez podpier, brimu, skirtu a smooth timelapse. Teploty, AMS, štart aj ukončenie sa preberú z referencie."/>
+          </StackPanel>
+         </Expander>
+         <Border Style="{StaticResource Divider}"/>
+         <TextBlock Text="Vrstvy a výplň" Style="{StaticResource Heading}"/>
+         <ComboBox x:Name="NpObjective" SelectedIndex="0">
+          <ComboBoxItem Content="Rovinné vrstvy"/><ComboBoxItem Content="Zakrivený horný povrch"/><ComboBoxItem Content="Zakrivenie pre menší previs"/>
+         </ComboBox>
+         <UniformGrid Columns="3">
+          <Button Content="Detail" Tag="0.12" Click="SetQuality" ToolTip="Vrstva 0,12 mm"/>
+          <Button Content="Bežná" Tag="0.2" Click="SetQuality" ToolTip="Vrstva 0,20 mm"/>
+          <Button Content="Rýchla" Tag="0.28" Click="SetQuality" ToolTip="Vrstva 0,28 mm"/>
+         </UniformGrid>
+         <TextBlock Text="Výška vrstvy / šírka stopy (mm)" Style="{StaticResource Caption}"/>
+         <UniformGrid Columns="2"><TextBox x:Name="NpLayer" AutomationProperties.Name="Výška vrstvy" Text="0,2"/><TextBox x:Name="NpWidth" AutomationProperties.Name="Šírka stopy" Text="0,42"/></UniformGrid>
+         <TextBlock Text="Steny / spodné / vrchné vrstvy" Style="{StaticResource Caption}"/>
+         <UniformGrid Columns="3"><TextBox x:Name="NpWalls" AutomationProperties.Name="Počet stien" Text="2"/><TextBox x:Name="NpBottom" AutomationProperties.Name="Počet spodných vrstiev" Text="3"/><TextBox x:Name="NpTop" AutomationProperties.Name="Počet vrchných vrstiev" Text="3"/></UniformGrid>
+         <CheckBox x:Name="NpSolidPrint" Content="Plná výplň (100 %)" IsChecked="True"/>
+         <StackPanel x:Name="SparseOptions" Visibility="Collapsed">
+          <TextBlock Text="Riedka výplň (%) • iba náhľad" Foreground="#FFC16E"/>
+          <TextBox x:Name="NpDensity" AutomationProperties.Name="Hustota výplne" Text="20"/>
+         </StackPanel>
+         <Expander Header="Zakrivené vrstvy" x:Name="CurveOptions" Visibility="Collapsed">
+          <StackPanel>
+           <TextBlock Text="Max. posun / výška prechodu (mm)"/>
+           <UniformGrid Columns="2"><TextBox x:Name="NpOffset" AutomationProperties.Name="Maximálny posun" Text="1,5"/><TextBox x:Name="NpTransition" AutomationProperties.Name="Výška prechodu" Text="4"/></UniformGrid>
+           <TextBlock Text="Maximálny sklon dráhy (°)"/><TextBox x:Name="NpSlope" AutomationProperties.Name="Maximálny sklon" Text="12"/>
+          </StackPanel>
+         </Expander>
+         <Border Style="{StaticResource Divider}"/>
+         <TextBlock Text="Materiál a pohyby" Style="{StaticResource Heading}"/>
+         <TextBlock Text="Filament (mm) / rýchlosť (mm/s) / tok (mm³/s)" Style="{StaticResource Caption}"/>
+         <UniformGrid Columns="3"><TextBox x:Name="NpFilament" AutomationProperties.Name="Priemer filamentu" Text="1,75"/><TextBox x:Name="NpFeed" AutomationProperties.Name="Rýchlosť tlače" Text="30"/><TextBox x:Name="NpFlow" AutomationProperties.Name="Objemový tok" Text="8"/></UniformGrid>
+         <StackPanel x:Name="TemperatureOptions">
+          <TextBlock Text="Teplota trysky / podložky (°C)" Style="{StaticResource Caption}"/>
+          <UniformGrid Columns="2"><TextBox x:Name="PrintNozzleTemp" AutomationProperties.Name="Teplota trysky" Text="220"/><TextBox x:Name="PrintBedTemp" AutomationProperties.Name="Teplota podložky" Text="60"/></UniformGrid>
+         </StackPanel>
+         <Expander Header="Presuny a chladenie">
+          <StackPanel>
+           <TextBlock Text="Retrakcia (mm) / rýchlosť (mm/s)"/>
+           <UniformGrid Columns="2"><TextBox x:Name="PrintRetract" AutomationProperties.Name="Retrakcia" Text="0,6"/><TextBox x:Name="PrintRetractSpeed" AutomationProperties.Name="Rýchlosť retrakcie" Text="25"/></UniformGrid>
+           <TextBlock Text="Zdvih (mm) / rýchlosť Z (mm/s)"/>
+           <UniformGrid Columns="2"><TextBox x:Name="PrintClearance" AutomationProperties.Name="Zdvih" Text="2"/><TextBox x:Name="NpZSpeed" AutomationProperties.Name="Rýchlosť Z" Text="5"/></UniformGrid>
+           <TextBlock Text="Ventilátor od druhej vrstvy (%)"/><TextBox x:Name="PrintFan" AutomationProperties.Name="Výkon ventilátora" Text="100"/>
+           <TextBlock Text="Dodatočný posun dráh X / Y (mm)"/>
+           <UniformGrid Columns="2"><TextBox x:Name="PrintOffsetX" AutomationProperties.Name="Posun dráh X" Text="0"/><TextBox x:Name="PrintOffsetY" AutomationProperties.Name="Posun dráh Y" Text="0"/></UniformGrid>
+          </StackPanel>
+         </Expander>
+         <Expander Header="Hotend a export G-code" x:Name="ExportSettings">
+          <StackPanel>
+           <TextBlock Text="Hodnoty sú ukážkové. Na náhľad nepotrebuješ nič potvrdzovať. Na export nastav parametre vlastného stroja." Foreground="#F6C486"/>
+           <TextBlock Text="Polomer špičky / tela (mm)"/>
+           <UniformGrid Columns="2"><TextBox x:Name="NpTipRadius" AutomationProperties.Name="Polomer špičky" Text="0,25"/><TextBox x:Name="NpBodyRadius" AutomationProperties.Name="Polomer tela" Text="5"/></UniformGrid>
+           <TextBlock Text="Výška začiatku rozšírenia / plného priemeru nad špičkou (mm)"/>
+           <UniformGrid Columns="2"><TextBox x:Name="NpBodyStart" AutomationProperties.Name="Výška začiatku rozšírenia" Text="0,1"/><TextBox x:Name="NpBodyTop" AutomationProperties.Name="Výška plného priemeru" Text="8"/></UniformGrid>
+           <CheckBox x:Name="NpMeasured"><TextBlock Text="Rozmery hotendu mám potvrdené meraním."/></CheckBox>
+           <CheckBox x:Name="PrintConfirmed"><TextBlock Text="Overil som profil stroja, materiál, teploty a limity pohybu."/></CheckBox>
+          </StackPanel>
+         </Expander>
+         <Button x:Name="NonplanarReportButton" Content="Uložiť report výpočtu (JSON)" Click="SaveNonplanarReport" IsEnabled="False"/>
+         <Button Content="Prehrať B3D G-code…" Click="OpenNonplanarPlayback"/>
+         <Expander Header="Rýchly geometrický náhľad">
+          <StackPanel>
+           <TextBlock Text="Samostatná 2D simulácia pre siete do 200 000 trojuholníkov bez exportu."/>
+           <Button x:Name="NativePreviewButton" Content="Vypočítať 2D rezy" Click="PreviewNativePaths"/>
+           <Button x:Name="NativeCancelButton" Content="Zrušiť" Click="CancelNativePreview" IsEnabled="False"/>
+           <ProgressBar x:Name="NativePreviewProgress" Minimum="0" Maximum="100" Height="6" Margin="4"/>
+           <TextBlock x:Name="NativeProgressText" Text="Pripravené"/>
+          </StackPanel>
+         </Expander>
+        </StackPanel>
+       </ScrollViewer>
+      </DockPanel>
+     </Border>
+    </Grid>
+   </TabItem>
+   <TabItem x:Name="GcodeTab" Header="Kontrola G-code"><local:GcodeViewer x:Name="Viewer"/></TabItem>
+   <TabItem x:Name="OrcaTab" Header="OrcaSlicer"><Grid Margin="14"><Grid.ColumnDefinitions><ColumnDefinition Width="395"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+     <GroupBox Header="Externé rezanie"><StackPanel><TextBlock Text="Používa samostatne nainštalovaný OrcaSlicer. B3D neobsahuje jeho binárky ani zdrojový kód." TextWrapping="Wrap"/>
+     <Button Content="Vybrať tlačiareň, trysku, proces a filament…" Click="SelectProfiles"/>
+     <TextBlock Text="OrcaSlicer EXE"/><DockPanel><Button DockPanel.Dock="Right" Content="Vybrať" Click="PickOrcaExe"/><TextBox x:Name="OrcaExe" IsReadOnly="True"/></DockPanel>
+     <CheckBox x:Name="UseActiveMesh" Content="Použiť model z pracovnej plochy" Foreground="{DynamicResource TextFg}"/><TextBlock Text="Samostatný súbor STL alebo 3MF"/><DockPanel><Button DockPanel.Dock="Right" Content="Vybrať" Click="PickSliceModel"/><TextBox x:Name="OrcaModel" IsReadOnly="True"/></DockPanel>
+     <TextBlock Text="Strojový profil (JSON)"/><DockPanel><Button DockPanel.Dock="Right" Content="Vybrať" Click="PickOrcaMachine"/><TextBox x:Name="OrcaMachine" IsReadOnly="True"/></DockPanel>
+     <TextBlock Text="Procesný profil (JSON)"/><DockPanel><Button DockPanel.Dock="Right" Content="Vybrať" Click="PickOrcaProcess"/><TextBox x:Name="OrcaProcess" IsReadOnly="True"/></DockPanel>
+     <TextBlock Text="Profil filamentu (JSON)"/><DockPanel><Button DockPanel.Dock="Right" Content="Vybrať" Click="PickOrcaFilament"/><TextBox x:Name="OrcaFilament" IsReadOnly="True"/></DockPanel>
+     <TextBlock Text="Výstupný priečinok"/><DockPanel><Button DockPanel.Dock="Right" Content="Vybrať" Click="PickOrcaOutput"/><TextBox x:Name="OrcaOutput" IsReadOnly="True"/></DockPanel>
+     <Button x:Name="OrcaSliceButton" Content="Slicovať pomocou OrcaSlicer" Click="RunOrcaSlice" Background="#276A54"/>
+     <Button x:Name="OrcaStopButton" Content="Zastaviť výpočet" Click="StopOrcaSlice" IsEnabled="False" Background="#814B4B"/>
+     <TextBlock Text="Pred tlačou kontroluj profily, náhľad vrstiev a príkazy. Výstup nie je automaticky certifikovaný." TextWrapping="Wrap"/>
+     </StackPanel></GroupBox>
+    </StackPanel></ScrollViewer>
+    <Grid Grid.Column="1" Margin="12,0,0,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <TextBlock x:Name="OrcaSliceStatus" Text="Zvoľ EXE, model a tri navzájom kompatibilné profily." TextWrapping="Wrap" FontWeight="SemiBold"/>
+     <TextBox x:Name="OrcaSliceLog" Grid.Row="1" IsReadOnly="True" TextWrapping="NoWrap" FontFamily="Consolas" FontSize="12" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+     <StackPanel Grid.Row="2"><Button x:Name="OpenPlate" Content="Prehrať export po vrstvách v OrcaSliceri" Click="OpenSlicedPlate" IsEnabled="False"/><Button x:Name="OrcaOpenResult" Content="Načítať výsledný G-code do B3D Viewer" Click="LoadOrcaGcode" IsEnabled="False"/><TextBlock Text="Podpora G-code závisí od typu firmvéru a výslednej konfigurácie." TextWrapping="Wrap"/></StackPanel>
+    </Grid>
+   </Grid></TabItem>
+   <TabItem x:Name="ProfilesTab" Header="Profily tlače">
+    <Grid Margin="12">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="380"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+       <GroupBox Header="B3D Profile Manager"><StackPanel>
+        <TextBlock Text="Načítaj oficiálne alebo komunitné profily z lokálnej inštalácie slicera. B3D ich neoznačuje automaticky za výrobcom overené." TextWrapping="Wrap"/>
+        <Button Content="Automaticky nájsť lokálne profily" Click="DiscoverLocalProfiles"/>
+        <Button Content="Import profilov Orca / Bambu (priečinok)" Click="ImportOrcaProfiles"/>
+        <Button Content="Import profilov PrusaSlicer (vendor INI)" Click="ImportPrusaProfiles"/>
+        <TextBlock x:Name="ProfileImportStatus" Text="Zatiaľ nie sú načítané profily." TextWrapping="Wrap"/>
+        <TextBlock Text="Filter výrobcu/modelu"/>
+        <TextBox x:Name="ProfileSearch" TextChanged="OnProfileSearchChanged"/>
+       </StackPanel></GroupBox>
+       <GroupBox Header="Konfigurácia pre tlač"><StackPanel>
+        <TextBlock Text="Stroj a tryska"/>
+        <ComboBox x:Name="ProfileMachines" DisplayMemberPath="Name" SelectionChanged="OnProfileMachineChanged"/>
+        <TextBlock Text="Filament"/>
+        <ComboBox x:Name="ProfileFilaments" DisplayMemberPath="Name" SelectionChanged="OnProfilePresetChanged"/>
+        <TextBlock Text="Tlačový proces"/>
+        <ComboBox x:Name="ProfileProcesses" DisplayMemberPath="Name" SelectionChanged="OnProfilePresetChanged"/>
+        <Button Content="Preveriť kombináciu profilov" Click="ValidateSelectedProfiles" Background="#276A54"/>
+        <Button Content="Použiť proces v B3D" Click="SendProfilesToNativePreview"/>
+        <Button Content="Priradiť zdrojové JSON profily Orca" Click="UseSelectedProfilesForOrca"/>
+        <TextBlock Text="Priradenie funguje len so zdrojovými JSON profilmi. Kompatibilitu výsledného G-kódu musíš stále overiť." TextWrapping="Wrap"/>
+       </StackPanel></GroupBox>
+      </StackPanel>
+     </ScrollViewer>
+     <Grid Grid.Column="1" Margin="12,0,0,0">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="155"/></Grid.RowDefinitions>
+      <GroupBox Header="Podrobnosti a pôvod profilu"><TextBlock x:Name="ProfileDetails" Text="Vyber tlačiareň alebo importuj zdrojové profily." TextWrapping="Wrap"/></GroupBox>
+      <StackPanel Grid.Row="1" Orientation="Horizontal"><TextBlock Text="Zobraziť hodnoty:" VerticalAlignment="Center"/>
+       <ComboBox x:Name="ProfileDetailSource" Width="180" SelectionChanged="OnProfileDetailSourceChanged"><ComboBoxItem Content="Tlačiareň" IsSelected="True"/><ComboBoxItem Content="Filament"/><ComboBoxItem Content="Proces"/></ComboBox>
+       <Button Content="Uložiť moje úpravy oddelene" Click="SaveSelectedProfileOverrides"/>
+      </StackPanel>
+      <DataGrid x:Name="ProfileFieldsGrid" Grid.Row="2" AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" Margin="5" Background="{DynamicResource PanelBg}" Foreground="{DynamicResource TextFg}" RowBackground="{DynamicResource InputBg}" AlternatingRowBackground="{DynamicResource PanelBg}" BorderBrush="{DynamicResource OutlineBrush}">
+       <DataGrid.Columns><DataGridTextColumn Header="Nastavenie" Binding="{Binding Key}" IsReadOnly="True" Width="2*"/>
+        <DataGridTextColumn Header="Hodnota (vlastná úprava)" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Width="3*"/></DataGrid.Columns>
+      </DataGrid>
+      <TextBox x:Name="ProfileWarnings" Grid.Row="3" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+     </Grid>
+    </Grid>
+   </TabItem>
+
+  </TabControl>
+ </DockPanel>
+</Window>

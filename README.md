@@ -1,75 +1,46 @@
-# B3D SmartPrint Studio — VO VÝVOJI
+# B3D SmartPrint Studio 1.7 DEV
 
-> **VO VÝVOJI — NEFUNKČNÝ A NEDOKONČENÝ PROTOTYP.** Aplikácia ako celok zatiaľ nie je použiteľný slicer. Funkcie môžu chýbať alebo zlyhávať. Úspešný build či čiastkový test nepotvrdzuje použiteľnosť ani správnosť tlačového výstupu.
+Vývojová verzia FDM slicera pre Windows 10 a 11 x64. V programe môžeš otvoriť model, upraviť jeho polohu, vypočítať vrstvy a pozrieť si pohyby trysky. Výstup zatiaľ nebol overený na fyzickej tlačiarni.
 
+## Spustenie
 
-**B3D SmartPrint Studio** is an experimental native Windows application for 3D-print preparation, model processing, printer/material profiles, G-code analysis and a gradually developed native B3D slicing engine.
+1. Stiahni [START_B3D.bat z GitHub Releases](https://github.com/B3dsk/b3d_smart_print_studio/releases/download/dev/START_B3D.bat) a ulož si ho napríklad na pracovnú plochu.
+2. Dvakrát naň klikni. Pri prvom spustení potrebuješ internet. Aplikácia sa stiahne bez ručného rozbaľovania alebo inštalácie .NET.
+3. Na ďalšie spustenie používaj ten istý súbor. Pred aktualizáciou zavri otvorené okno Studia.
 
-> Development status: **v1.6.1 DEV**. This is not yet a production-certified slicer. Native production G-code output remains intentionally restricted while geometry and toolpath validation are under development.
+Spúšťač kontroluje SHA-256 podľa vydania `dev` na GitHube. Nové EXE sťahuje iba pri zmene. V prípade výpadku siete môže spustiť poslednú overenú kópiu v `%LOCALAPPDATA%\B3D SmartPrint Studio`. Starší spúšťač sťahuje celé EXE pri každom spustení. Nový spúšťač stačí stiahnuť raz.
 
-## Quick start on Windows
+## Prvý model za pár kliknutí
 
-The simplest development launch is:
+1. Na karte **Pracovná plocha** vyber **Ukážka**. Zobrazí sa kocka so stranou 20 mm. Šípkou vedľa **Ukážka** otvoríš ďalšie modely vrátane previsu alebo hranola s otvorom. Vlastný STL alebo 3MF môžeš presunúť myšou do okna.
+2. Zvoľ **Bežná** a **Rozrezať na vrstvy**. Pri výške 0,20 mm vznikne 100 vrstiev. Na náhľad nepotrebuješ profil svojej tlačiarne ani OrcaSlicer.
+3. V **Náhľade vrstiev** vyber zvislým posuvníkom vrstvu. Vodorovným prejdi jednotlivé pohyby. Skontroluj steny, výplň, presuny, čas aj dĺžku filamentu. Čas je odhad bez ohrevu a zrýchľovania.
+4. Cez **Príprava** sa vráť k modelu. Po zmene nastavení alebo geometrie znova vypočítaj vrstvy.
 
-```bat
-START_B3D.bat
-```
+Ľavé tlačidlo myši otáča pohľad, stredné ho posúva, pravé presúva model po podložke. Koliesko približuje. **Celok** zobrazí podložku, **Diel** priblíži model.
 
-Download `START_B3D.bat` and double-click it on Windows. It downloads the most recently published development executable from GitHub and starts it; no source checkout, unpacking, or .NET installation is needed. Internet access is required at each launch. Close an existing instance before launching again so that Windows can replace the executable. If the download fails, the launcher reports the error instead of starting an older version.
+| Skratka | Činnosť |
+| --- | --- |
+| Ctrl + O | Otvoriť model |
+| Ctrl + Enter | Vypočítať vrstvy |
+| Esc | Zrušiť výpočet vrstiev |
+| Ctrl + Z / Ctrl + Y | Vrátiť alebo zopakovať úpravu modelu |
+| Delete | Vyprázdniť podložku |
 
-After changes reach `main`, GitHub Actions runs the build and self-tests, then publishes a standalone executable to the `dev` release. The launcher can only download it after that workflow succeeds. To build locally, use `Publish_Windows_EXE.bat`.
+## Export a kontrola
 
-The downloaded executable is stored under `%LOCALAPPDATA%\B3D SmartPrint Studio`.
+- **Nastavenia exportu** otvoria časť **Hotend a export G-code**. Predvolené údaje sú príklad. Zadaj parametre svojho stroja, materiálu a skutočné rozmery hotendu. Potvrď iba overené hodnoty a zopakuj výpočet. Pod **Výsledky kontrol** nájdeš dôvody prípadného zamietnutia.
+- Natívne **Exportovať G-code…** je experimentálne. Vyžaduje plnú výplň a úspešné kontroly. Riedka výplň je dostupná na náhľad. Program vyhodnocuje riziko previsov, podpery sám negeneruje.
+- Bambu P1S a H2S vyžadujú zodpovedajúcu referenčnú podložku z Bambu Studio. Pred použitím skontroluj aj štartovací a koncový kód referencie. Náhľad B3D ich nezobrazuje.
+- Na karte **Kontrola G-code** môžeš preskúmať aj externý súbor. Zobrazenie dráh nenahrádza kontrolu kompatibility firmvéru ani fyzickú skúšku.
+- Karta **OrcaSlicer** umožňuje rezanie pomocou samostatne nainštalovaného programu a jeho profilov. Karta **Profily tlače** podporuje import a kontrolu profilov. Pri použití procesu v B3D skontroluj osobitne stroj, teploty a materiál.
 
-## Build and test
+Podrobnosti o podporovaných vstupoch, limitoch a testovaní sú v [stave projektu](STAV_PROJEKTU.md).
 
-```bat
-Build_Windows.bat
-```
+## Vývoj
 
-This restores the full solution, builds the WPF application and self-test project, and runs the self-tests.
+Aplikácia používa WPF a `net8.0-windows`. Pre lokálny vývoj použi .NET SDK podľa `global.json` a .NET 8 runtime. `Build_Windows.bat` zostaví riešenie aj s testami. `Test_Windows.bat` spúšťa samostatné testy. `Publish_Windows_EXE.bat` vytvorí samostatný súbor pre Windows x64.
 
-Dedicated self-test:
+[GitHub Actions](https://github.com/B3dsk/b3d_smart_print_studio/actions/workflows/windows-build.yml) testuje zmeny vo Windows. Po úspešných kontrolách na vetve `main` zverejní otestovaný súbor EXE a spúšťač vo [vydaní dev](https://github.com/B3dsk/b3d_smart_print_studio/releases/tag/dev).
 
-```bat
-Test_Windows.bat
-```
-
-Create a self-contained Windows x64 build:
-
-```bat
-Publish_Windows_EXE.bat
-```
-
-## STL preview
-
-Use **Otvoriť STL** to open an ASCII or binary STL, inspect a 3D preview, dimensions, and basic mesh diagnostics. Rotate using the buttons and zoom using the mouse wheel. Large models show at most 200,000 triangles in the preview; diagnostics analyze the entire model. This does not produce G-code or validate a model for printing.
-
-## Current architecture
-
-- **B3D.SmartPrint** — WPF desktop application
-- **Geometry** — STL import, transforms, mesh/slice analysis
-- **NativeSlicer** — experimental contour, layer-path and infill planning
-- **Profiles** — printer/material/process profile catalogue, validation and overrides
-- **Slicing** — optional OrcaSlicer CLI bridge while the native engine is developed
-- **GCode** — G-code analysis and experimental post-processing routines (not validated for printer use)
-- **Supports / Nesting / Machine** — early-stage analytical modules
-- **Pilot** — AI-assistant foundation
-- **B3D.SmartPrint.SelfTest** — regression/self-test executable
-
-## Intended development environment
-
-- Windows 10/11 x64
-- Visual Studio 2022 recommended
-- .NET 9 SDK currently selected by `global.json`
-- Application target: `net8.0-windows`
-
-## Important safety status
-
-This repository is under active development. Generated or modified machine code must be reviewed before use on real hardware. Experimental native slicing features are not yet considered production-ready.
-
-## Licensing / third-party software
-
-Third-party components and integrations must retain their original licenses. See `B3D.SmartPrint/External/Licenses/THIRD_PARTY_NOTICES.txt` and module documentation. OrcaSlicer integration is kept as an external CLI bridge rather than copied into the B3D source tree.
-
-Aktuálne označenie a rozsah overenia: [STAV_PROJEKTU.md](STAV_PROJEKTU.md).
+[Licencie externých súčastí](B3D.SmartPrint/External/Licenses/THIRD_PARTY_NOTICES.txt)

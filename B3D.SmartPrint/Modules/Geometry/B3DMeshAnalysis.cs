@@ -23,12 +23,16 @@ public static class B3DMeshAnalysis
         {
             if (!Finite(t.A) || !Finite(t.B) || !Finite(t.C))
                 throw new ArgumentException("Model obsahuje neplatné súradnice.");
-            var cross = Vector3.Cross(t.B - t.A, t.C - t.A);
-            double a = cross.Length() * 0.5;
+            // A · ((B - A) × (C - A)) equals A · (B × C). Subtract first
+            // to avoid losing small faces on parts positioned far from zero.
+            double bx = (double)t.B.X - t.A.X, by = (double)t.B.Y - t.A.Y, bz = (double)t.B.Z - t.A.Z;
+            double cx = (double)t.C.X - t.A.X, cy = (double)t.C.Y - t.A.Y, cz = (double)t.C.Z - t.A.Z;
+            double nx = by * cz - bz * cy, ny = bz * cx - bx * cz, nz = bx * cy - by * cx;
+            double a = Math.Sqrt(nx * nx + ny * ny + nz * nz) * 0.5;
             var ka = Key(t.A, toleranceMm); var kb = Key(t.B, toleranceMm); var kc = Key(t.C, toleranceMm);
             if (a < toleranceMm * toleranceMm || ka == kb || kb == kc || kc == ka) { degenerate++; continue; }
             area += a;
-            volume += Vector3.Dot(t.A, Vector3.Cross(t.B, t.C)) / 6.0;
+            volume += (t.A.X * nx + t.A.Y * ny + t.A.Z * nz) / 6.0;
             Add(ka, kb); Add(kb, kc); Add(kc, ka);
         }
         int boundary = edges.Values.Count(e => e.Count == 1);

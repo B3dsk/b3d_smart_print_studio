@@ -4,5 +4,5 @@ namespace B3D.SmartPrint.Modules.Toolpaths;
 public static class B3DToolpathStatus
 {
     public static bool ManufacturingExportAvailable => false;
-    public static string Explanation => "B3D Engine ešte neobsahuje validované perimetre, výplne, podpery, plánovanie extrúzie ani firmware postprocessor. Výrobný export je zablokovaný.";
+    public static string Explanation => "Výrobný export je zablokovaný. Experimentálne dráhy a G-code neboli overené na fyzickej tlačiarni.";
 }
