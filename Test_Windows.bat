@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-echo VO VYVOJI - NEFUNKCNY A NEDOKONCENY PROTOTYP.
+echo B3D SmartPrint Studio DEV - bez overenia na fyzickej tlaciarni.
 echo Len na vyvoj. Build ani test nepotvrdzuju pouzitelnost na tlac.
 dotnet restore "B3D.SmartPrint.SelfTest\B3D.SmartPrint.SelfTest.csproj"
 if errorlevel 1 goto fail

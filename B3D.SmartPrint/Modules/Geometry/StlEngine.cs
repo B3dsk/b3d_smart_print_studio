@@ -80,6 +80,10 @@ public static class StlEngine
     public static StlModel Load(string path)
     {
         using var f = File.OpenRead(path);
+        return Read(f, path);
+    }
+    internal static StlModel Read(Stream f, string path)
+    {
         if (f.Length > 120_000_000) throw new InvalidDataException("STL presahuje limit 120 MB.");
         if (f.Length < 15) throw new InvalidDataException("Neplatný STL súbor.");
         var head = new byte[Math.Min(84, (int)f.Length)]; f.ReadExactly(head);

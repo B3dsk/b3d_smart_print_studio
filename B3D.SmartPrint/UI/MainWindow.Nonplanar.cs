@@ -66,7 +66,7 @@ public partial class MainWindow
         try
         {
             var code=B3DBambuCarrier.ReadPlaybackFile(dialog.FileName);
-            if(!code.Contains(";END_B3D")&&!code.Contains(";B3D_BODY_START"))throw new System.IO.InvalidDataException("Tento prehrávač podporuje exportovaný B3D XYZ/M83 G-code; iný dialekt otvor v G-code Studio.");
+            if(!code.Contains(";END_B3D")&&!code.Contains(";B3D_BODY_START"))throw new System.IO.InvalidDataException("Tento prehrávač podporuje exportovaný B3D XYZ/M83 G-code; ostatné súbory otvor v karte Kontrola G-code.");
             var moves=code.Contains(";B3D_BODY_START")?B3DBambuCarrier.ReadBody(code):B3DGcodeCodec.Decode(code);
             var imported=new B3DPrintJob(moves,new B3DPrintProfile(Name:"Načítaný B3D G-code"),
                 new[]{new B3DPrintIssue("REPLAY_ONLY","Načítaný súbor sa iba prehráva. Profil a geometrické overenie treba obnoviť zo zdrojového modelu.")},code,"");
@@ -78,29 +78,46 @@ public partial class MainWindow
     {
         npCancellation?.Cancel();NonplanarCancelButton.IsEnabled=false;NonplanarStage.Text="Ruším výpočet...";
     }
+    static FormatException InvalidValue(TextBox box, string message)
+    {
+        for (DependencyObject? element = box; element != null; element = LogicalTreeHelper.GetParent(element))
+            if (element is Expander expander) expander.IsExpanded = true;
+        box.Focus();
+        box.SelectAll();
+        box.BringIntoView();
+        return new FormatException($"{System.Windows.Automation.AutomationProperties.GetName(box)} – {message}");
+    }
+
+    static double N(TextBox box) =>
+        double.TryParse(box.Text.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture,
+            out var value) && double.IsFinite(value) ? value : throw InvalidValue(box, "zadaj platné číslo.");
+
+    static int WholeNumber(TextBox box) =>
+        int.TryParse(box.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)
+            ? value : throw InvalidValue(box, "zadaj celé číslo.");
+
     async void RunNonplanar(object sender,RoutedEventArgs e)
     {
         if(!WorkspaceSlice.IsEnabled)return;
-        if(activeModel is null){MessageBox.Show("Najprv otvor STL model.");return;}
-        static double N(TextBox box)=>double.Parse(box.Text.Trim().Replace(',','.'),NumberStyles.Float,CultureInfo.InvariantCulture);
+        if(activeModel is null){MessageBox.Show("Najprv otvor STL alebo 3MF, prípadne zvoľ Ukážka.");return;}
         using var cts=new CancellationTokenSource();bool finished=false;
         try
         {
             var settings=new B3DNonplanarSettings(LayerHeightMm:N(NpLayer),LineWidthMm:N(NpWidth),
-                MaximumOffsetMm:NpObjective.SelectedIndex==0?0:N(NpOffset),TransitionHeightMm:N(NpTransition),MaximumSlopeDegrees:N(NpSlope),
+                MaximumOffsetMm:NpObjective.SelectedIndex==0?0:N(NpOffset),TransitionHeightMm:NpObjective.SelectedIndex==0?4:N(NpTransition),MaximumSlopeDegrees:NpObjective.SelectedIndex==0?12:N(NpSlope),
                 FilamentDiameterMm:N(NpFilament),PrintSpeedMmPerSecond:N(NpFeed),MaxFlowMm3PerSecond:N(NpFlow),
                 MaximumZSpeedMmPerSecond:N(NpZSpeed),GridSize:9,NozzleTipRadiusMm:N(NpTipRadius),
                 NozzleBodyRadiusMm:N(NpBodyRadius),NozzleBodyStartHeightMm:N(NpBodyStart),
                 NozzleBodyTopHeightMm:N(NpBodyTop),NozzleDimensionsVerified:NpMeasured.IsChecked==true,
                 ConformalTop:NpObjective.SelectedIndex==1,SolidInfill:NpSolidPrint.IsChecked==true,
-                WallCount:int.Parse(NpWalls.Text,CultureInfo.InvariantCulture),BottomLayers:int.Parse(NpBottom.Text,CultureInfo.InvariantCulture),
-                TopLayers:int.Parse(NpTop.Text,CultureInfo.InvariantCulture),InfillPercent:NpSolidPrint.IsChecked==true?100:N(NpDensity));
+                WallCount:WholeNumber(NpWalls),BottomLayers:WholeNumber(NpBottom),
+                TopLayers:WholeNumber(NpTop),InfillPercent:NpSolidPrint.IsChecked==true?100:N(NpDensity));
             settings.Validate();
             var printProfile=new B3DPrintProfile(BedX:N(PrintBedX),BedY:N(PrintBedY),MaxZ:N(PrintMaxZ),
-                OffsetX:N(PrintOffsetX),OffsetY:N(PrintOffsetY),NozzleTemperature:N(PrintNozzleTemp),BedTemperature:N(PrintBedTemp),
+                OffsetX:N(PrintOffsetX),OffsetY:N(PrintOffsetY),NozzleTemperature:NpPrinter.SelectedIndex==0?N(PrintNozzleTemp):220,BedTemperature:NpPrinter.SelectedIndex==0?N(PrintBedTemp):60,
                 ZSpeed:N(NpZSpeed),Retraction:N(PrintRetract),RetractionSpeed:N(PrintRetractSpeed),
                 TravelClearance:N(PrintClearance),ParametersConfirmed:PrintConfirmed.IsChecked==true,
-                FanPercent:int.Parse(PrintFan.Text,System.Globalization.CultureInfo.InvariantCulture));
+                FanPercent:WholeNumber(PrintFan));
             var carrier=NpPrinter.SelectedIndex>0?bambuCarrier:null;
             bool missingCarrier=NpPrinter.SelectedIndex>0&&carrier is null;
             if(carrier is not null)
@@ -137,10 +154,16 @@ public partial class MainWindow
             if(nativeWindowClosed)return;
             latestNonplanar=result;latestPrintJob=printJob;NonplanarReportButton.IsEnabled=true;
             NonplanarSummary.Text=$"{result.LayerCount} vrstiev • {result.Paths.Count:N0} dráh\n{printJob.Seconds/60:0.0} min pohybov • export: {(printJob.ExportAllowed?"povolený":"blokovaný")}";
-            NonplanarIssues.Text=$"Rovinné riziko: {result.PlanarRisk.UnsupportedAreaSumMm2:0.##} mm²\nDeformačné riziko: {result.DeformedRisk.UnsupportedAreaSumMm2:0.##} mm²\n"+
-                $"Hrúbka vrstvy {result.MinimumLayerMm:0.###}–{result.MaximumLayerMm:0.###} mm\n"+
-                (result.SupportAccess is {Available:true} access?$"Uzavreté dutiny: {access.EnclosedVoidVolumeMm3:0.##} mm³ • riziko {access.EnclosedRiskMm2:0.##} mm²\n":"")+
-                (result.SupportAccess?.Note??"")+"\n\n"+string.Join("\n\n",printJob.Issues.Select(i=>(i.Blocking?"BLOKUJE EXPORT":"INFO")+" • "+i.Code+"\n"+i.Message));
+            var messages = printJob.Issues.OrderByDescending(i => i.Blocking)
+                .Select(i => (i.Blocking ? "• " : "Info  ") + i.Message);
+            var metrics = $"Hrúbka vrstvy {result.MinimumLayerMm:0.###}–{result.MaximumLayerMm:0.###} mm\n" +
+                $"Plocha bez opory v rovinných rezoch {result.PlanarRisk.UnsupportedAreaSumMm2:0.##} mm²\n";
+            if (settings.MaximumOffsetMm > 0)
+                metrics += $"Plocha bez opory po zakrivení {result.DeformedRisk.UnsupportedAreaSumMm2:0.##} mm²\n";
+            if (result.SupportAccess is {Available:true} access)
+                metrics += $"Uzavreté dutiny {access.EnclosedVoidVolumeMm3:0.##} mm³ • riziko {access.EnclosedRiskMm2:0.##} mm²\n";
+            NonplanarIssues.Text = string.Join("\n", messages) + "\n\n" + metrics + result.SupportAccess?.Note;
+            NonplanarIssues.ScrollToHome();
             Checks.IsExpanded=!printJob.ExportAllowed;
             NonplanarStage.Text="Výpočet dokončený";
             Status.Text=printJob.ExportAllowed?"Skontroluj dráhy pred exportom.":"Výsledky kontrol vysvetľujú, prečo je export zablokovaný.";
@@ -149,8 +172,11 @@ public partial class MainWindow
         catch(OperationCanceledException){Status.Text=NonplanarStage.Text="Výpočet zrušený.";}
         catch(Exception ex)
         {
-            InvalidatePrintPreview(); Checks.IsExpanded=true; NonplanarStage.Text="Výpočet odmietnutý.";NonplanarSummary.Text=ex.Message;NonplanarIssues.Text=ex.Message;
-            Status.Text="B3D Slicer: výpočet odmietnutý – podrobnosti v karte.";
+            InvalidatePrintPreview();
+            Checks.IsExpanded = true;
+            NonplanarStage.Text = "Výpočet sa nepodaril.";
+            NonplanarSummary.Text = ex is FormatException or ArgumentException ? "Skontroluj nastavenia." : "Skontroluj model a nastavenia.";
+            NonplanarIssues.Text = Status.Text = ex.Message;
         }
         finally
         {

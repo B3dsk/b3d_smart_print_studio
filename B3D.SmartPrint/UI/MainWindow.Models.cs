@@ -101,11 +101,29 @@ public partial class MainWindow
             throw new InvalidDataException("Súradnice sú mimo rozsahu. Skontroluj mierku a jednotky.");
     }
 
+    void ShowSamples(object sender, RoutedEventArgs e)
+    {
+        MoreSamples.ContextMenu.PlacementTarget = MoreSamples;
+        MoreSamples.ContextMenu.IsOpen = true;
+    }
+
+    static StlModel SampleModel(MenuItem item)
+    {
+        using var input = typeof(MainWindow).Assembly.GetManifestResourceStream("Examples." + item.Tag)
+            ?? throw new InvalidDataException("V aplikácii chýba ukážkový súbor.");
+        return StlEngine.Read(input, item.Header + ".stl");
+    }
+
     void OpenSample(object sender, RoutedEventArgs e)
     {
         if (loading) return;
-        ReplaceModel(CenterOnBed(BuildPlate.SampleCube()));
-        Status.Text = "Kocka 20 × 20 × 20 mm je pripravená. Klikni na Rozrezať na vrstvy.";
+        try
+        {
+            var model = sender is MenuItem { Tag: string } item ? SampleModel(item) : BuildPlate.SampleCube();
+            ReplaceModel(CenterOnBed(model));
+            Status.Text = model.Name + " • Klikni na Rozrezať na vrstvy.";
+        }
+        catch (Exception ex) { Status.Text = "Otvorenie ukážky zlyhalo. " + ex.Message; }
     }
 
     void ReplaceModel(StlModel next)
@@ -114,9 +132,10 @@ public partial class MainWindow
         redo.Clear();
         importedModel = activeModel = next;
         ResetFields();
-        focusPart = false;
+        // Frame small parts at a usable size while retaining the surrounding grid.
+        focusPart = true;
         modelPan = new();
-        zoom = 1;
+        zoom = 1.4;
         UpdateModel();
     }
 

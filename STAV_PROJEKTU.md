@@ -1,14 +1,25 @@
-# VO VÝVOJI — NEFUNKČNÝ A NEDOKONČENÝ PROTOTYP
+# B3D SmartPrint Studio 1.7 DEV
 
-**B3D SmartPrint Studio • stav k 11. decembru 2026**
+Vývojová verzia pre Windows x64. Je určená na skúšanie prípravy modelov, rezov, dráh a experimentálneho výstupu. Fyzická tlač a bezpečnosť na konkrétnom stroji zostávajú neoverené.
 
-Aplikácia ako celok zatiaľ nefunguje ako hotový nástroj na prípravu 3D tlače. Toto označenie platí pre obe vetvy, vývojové zostavy aj stiahnuteľné balíky.
+## Rozsah a obmedzenia
 
-- **Účel aktuálnej verzie:** lokálny vývoj, reprodukcia chýb a skúšanie čiastkových implementácií.
-- **Stav modulov:** rozpracované, neúplné a s neoverenými používateľskými postupmi. Prítomnosť zdrojového kódu alebo ovládacieho prvku nie je potvrdenie funkčnej vlastnosti.
-- **Stav tlačového postupu:** ucelený tok model → nastavenia → slicovanie → náhľad → export → fyzická tlač nie je potvrdený ako funkčný. Táto verzia nie je určená na prípravu výrobnej tlače.
-- **Stav overenia:** zelený build a self-testy potvrdzujú iba vykonané technické kontroly. Nepotvrdzujú kompletné GUI, kvalitu geometrie, všetky formáty ani kompatibilitu konkrétnej tlačiarne.
-- **Označenie vydaní:** DEV / VO VÝVOJI. „Najnovšie vydanie“ označuje poradie publikovania, nie stabilitu alebo dokončenie produktu.
-- **Staršie dokumenty:** README s číslami starších verzií, changelogy a priebežné správy sú historické vývojové záznamy. Ich pôvodné tvrdenia sa nemajú čítať ako potvrdenie aktuálnej funkčnosti.
+| Oblasť | Aktuálny rozsah |
+| --- | --- |
+| Geometria | Binárne a textové STL v mm. Pri 3MF sa načíta podporovaná geometria s jednotkami a transformáciami. Nastavenia tlače, farby a materiály sa neprenášajú. Priamy import STEP chýba. |
+| Podložka | Viac súborov sa načíta naraz ako jedna zostava. Novým otvorením sa aktuálna zostava nahradí. Úpravy sa týkajú celej zostavy. Zmeny si môžeš uložiť ako nový STL. |
+| Sieť | Pracovná plocha prijíma najviac 2 milióny trojuholníkov. Na plný natívny výpočet platí limit 100 000 trojuholníkov. Pri väčšom modeli skús redukciu siete a skontroluj odchýlku. Neuzavretá sieť môže vyžadovať opravu v zdrojovom programe. |
+| Rezanie | Rovinné a experimentálne zakrivené vrstvy, steny, výplň a náhľad pohybov. Platí limit 5 000 vrstiev, 500 000 bodov dráh a milión pohybov. Výpočet môže skončiť aj skôr pri prekročení limitu zložitosti alebo neplatnej geometrii. |
+| Podpery | Analýza orientácie, dutín a plôch bez opory. Natívne generovanie podpier a overená tlač mostov zatiaľ chýbajú. |
+| Natívny výstup | Obmedzený experimentálny G-code s relatívnou extrúziou pre Marlin XYZ, prípadne s referenčnou podložkou pre podporované stroje Bambu. Export riedkej výplne je zablokovaný. Úspešná kontrola nezaručuje bezpečnosť štartovacích príkazov, presnosť mechaniky ani kvalitu výtlačku. |
+| Kontrola externého G-code | Prehliadač lineárnych pohybov G0/G1. Pri oblúkoch a nepodporovaných príkazoch môže byť náhľad neúplný. Úprava kódu ani riadenie tlačiarne nie sú súčasťou prehliadača. |
+| Externé nástroje | OrcaSlicer sa inštaluje osobitne. Výsledok závisí od jeho verzie a používateľových profilov. Import profilu nezaručuje kompatibilitu so strojom. |
 
-Označenie možno zmeniť až po dokončení funkcií a zdokumentovanom overení celého používateľského postupu na Windows. Táto úprava iba opravuje označenie stavu; neodstraňuje existujúce funkčné chyby.
+## Čo overuje automatizácia
+
+- Regresné testy kontrolujú geometriu, rezy, dráhy, výpočty a odmietnutie chybných vstupov.
+- Test okna WPF vo Windows načíta STL s otvorom, prepne vrstvy, overí blokovanie exportu bez potvrdeného profilu, zmenší kocku a vráti zmenu. So syntetickými údajmi testuje aj export kocky, spätné načítanie pohybov a zrušenie starého výsledku po zmene nastavení.
+- Test spúšťača pracuje so samostatným EXE. Simuluje odpovede GitHubu, overuje opätovné použitie súboru a poškodenú aktualizáciu. Spúšťa aj dávkový súbor v režime bez siete.
+- Výsledky sú pri [konkrétnom behu GitHub Actions](https://github.com/B3dsk/b3d_smart_print_studio/actions/workflows/windows-build.yml). Žiadny z testov neposiela kód do tlačiarne.
+
+Staršie dokumenty, plány a vývojové správy opisujú stav v čase ich vzniku. Pokyny na spustenie sú v [README](README.md).

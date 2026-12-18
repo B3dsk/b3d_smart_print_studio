@@ -177,7 +177,15 @@ public partial class MainWindow : Window {
    if(sender is not UIElement surface||!surface.IsMouseCaptured||e.ChangedButton!=dragButton)return;
    surface.ReleaseMouseCapture();
    if(dragButton==MouseButton.Right&&activeModel is not null&&dragDelta.LengthSquared()>1e-8)
-   {EditModel(model => model.Transform(dragDelta,Vector3.Zero,1));}
+   {
+     var previous=activeModel;
+     EditModel(model => model.Transform(dragDelta,Vector3.Zero,1));
+     if(focusPart && previous!=activeModel)
+     {
+       modelPan-=new Vector3D(dragDelta.X,dragDelta.Y,0);
+       DrawModel();
+     }
+   }
    moveStart=null;dragDelta=Vector3.Zero;e.Handled=true;
  }
  void ModelLostCapture(object sender,MouseEventArgs e){foreach(var part in partVisuals)part.Transform=Transform3D.Identity;}

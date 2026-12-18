@@ -105,6 +105,7 @@ public partial class MainWindow
 
     void ShowExportSettings(object sender, RoutedEventArgs e)
     {
+        Checks.IsExpanded = false;
         ExportSettings.IsExpanded = true;
         ExportSettings.UpdateLayout();
         ExportSettings.BringIntoView();

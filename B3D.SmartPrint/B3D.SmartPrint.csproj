@@ -12,6 +12,7 @@
     <Description>Vývojová verzia FDM slicera. Bez overenia na fyzickej tlačiarni.</Description>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="..\Examples\*.stl" LogicalName="Examples.%(Filename)%(Extension)" />
     <Content Include="Resources\Languages\*.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Resources\Profiles\*.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="External\Licenses\*.txt" CopyToOutputDirectory="PreserveNewest" />

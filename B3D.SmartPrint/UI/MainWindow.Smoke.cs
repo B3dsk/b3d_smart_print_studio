@@ -45,10 +45,12 @@ public partial class MainWindow
         var receipt = Path.Combine(folder, "result.txt");
         try
         {
+            var examples = MoreSamples.ContextMenu.Items.OfType<MenuItem>().Where(i => i.Tag is string).ToArray();
+            Check(examples.Length == 5 && examples.All(i => SampleModel(i).Count > 0), "Missing example");
             await LoadModels(new[] { source });
             while (modelPreviewCancellation != null) await Task.Delay(50);
             Check(activeModel != null && cachedMesh?.TriangleIndices.Count == activeModel.Count * 3 && partVisuals.Count == 1, "Model incomplete");
-            FocusModel(this, new RoutedEventArgs());
+            Check(focusPart, "Part not in focus");
             await Render("model");
             var preview = await Slice();
             Check(!latestPrintJob!.ExportAllowed, "Unconfirmed profile allowed export");
@@ -77,12 +79,16 @@ public partial class MainWindow
             NpLayer.Text = "0,12";
             Check(latestPrintJob == null && PrintPreviewHost.Content == null && !PreviewModeButton.IsEnabled
                 && PrintConfirmed.IsChecked == false, "Stale export after changing settings");
+            NpLayer.Text = "abc";
+            WorkspaceSlice.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(latestPrintJob == null && NonplanarIssues.Text.Contains("Výška vrstvy"), "Missing invalid field hint");
+            NpLayer.Text = "0,2";
             GcodeTab.IsSelected = true;
             await Viewer.LoadFileAsync(file);
             Check(Viewer.MoveCount > 0, "Empty G-code viewer");
             await Render("gcode");
             File.Delete(file);
-            File.WriteAllText(receipt, $"PASS: STL, mesh, layer navigation, scale, undo, 100 layers, {moves.Count} replayed moves, stale job invalidation, G-code viewer.");
+            File.WriteAllText(receipt, $"PASS: 5 embedded models, STL, mesh, layer navigation, scale, undo, 100 layers, {moves.Count} replayed moves, stale job invalidation, invalid fields, G-code viewer.");
             Application.Current.Shutdown(0);
         }
         catch (Exception ex)

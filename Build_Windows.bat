@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-echo VO VYVOJI - NEFUNKCNY A NEDOKONCENY PROTOTYP.
+echo B3D SmartPrint Studio DEV - bez overenia na fyzickej tlaciarni.
 echo Len na vyvoj. Build ani test nepotvrdzuju pouzitelnost na tlac.
 if not exist "runtime\logs" mkdir "runtime\logs"
 set "LOG=%~dp0runtime\logs\last_build.log"

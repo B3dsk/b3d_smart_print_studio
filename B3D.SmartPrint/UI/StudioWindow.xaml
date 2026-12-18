@@ -128,7 +128,20 @@
        </StackPanel>
        <WrapPanel>
         <Button x:Name="OpenStlButton" Content="Otvoriť STL / 3MF" Click="OpenStl" ToolTip="Ctrl + O" Background="{StaticResource AccentBrush}"/>
-        <Button Content="Ukážka" Click="OpenSample" ToolTip="Otvoriť skúšobnú kocku 20 mm"/>
+        <Button Content="Ukážka" Click="OpenSample" ToolTip="Otvoriť skúšobnú kocku 20 mm" Margin="3,3,0,3"/>
+        <Button x:Name="MoreSamples" Content="▾" Click="ShowSamples" Padding="7,5" Margin="1,3,3,3"
+                ToolTip="Ďalšie skúšobné modely" AutomationProperties.Name="Ďalšie skúšobné modely">
+         <Button.ContextMenu>
+          <ContextMenu Placement="Bottom" Foreground="#162C44" Background="#F4F7FA">
+           <MenuItem Header="Kocka 20 mm" Click="OpenSample"/>
+           <MenuItem Header="Diel v tvare L" Tag="01_Concave_L.stl" Click="OpenSample"/>
+           <MenuItem Header="Dva samostatné diely" Tag="02_Two_Islands.stl" Click="OpenSample"/>
+           <MenuItem Header="Hranol s otvorom" Tag="03_Square_Tube_Hole.stl" Click="OpenSample"/>
+           <MenuItem Header="Previs" Tag="04_Nonplanar_Overhang.stl" Click="OpenSample"/>
+           <MenuItem Header="Zakrivená strecha" Tag="05_Conformal_Roof.stl" Click="OpenSample"/>
+          </ContextMenu>
+         </Button.ContextMenu>
+        </Button>
         <Button x:Name="UndoButton" Content="Späť" Click="UndoEdit" IsEnabled="False" ToolTip="Ctrl + Z"/>
         <Button x:Name="RedoButton" Content="Znova" Click="RedoEdit" IsEnabled="False" ToolTip="Ctrl + Y"/>
         <Button Content="Odstrániť" Click="RemoveModel" ToolTip="Delete"/>
@@ -225,6 +238,7 @@
        <StackPanel DockPanel.Dock="Bottom">
         <Border Style="{StaticResource Divider}"/>
         <TextBlock x:Name="NonplanarSummary" Text="Pridaj model." FontWeight="SemiBold" MaxHeight="76" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+        <Button Content="Nastavenia exportu" Click="ShowExportSettings"/>
         <Expander x:Name="Checks" Header="Výsledky kontrol">
          <TextBox x:Name="NonplanarIssues" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="128"/>
         </Expander>
@@ -239,7 +253,7 @@
           <ComboBoxItem Content="Vlastná • Marlin XYZ"/><ComboBoxItem Content="Bambu Lab P1S • 0,4 mm"/><ComboBoxItem Content="Bambu Lab H2S • 0,4 mm"/>
          </ComboBox>
          <TextBlock Text="Pracovný priestor X / Y / Z (mm)" Style="{StaticResource Caption}"/>
-         <UniformGrid Columns="3"><TextBox x:Name="PrintBedX" Text="200"/><TextBox x:Name="PrintBedY" Text="200"/><TextBox x:Name="PrintMaxZ" Text="200"/></UniformGrid>
+         <UniformGrid Columns="3"><TextBox x:Name="PrintBedX" AutomationProperties.Name="Šírka podložky" Text="200"/><TextBox x:Name="PrintBedY" AutomationProperties.Name="Hĺbka podložky" Text="200"/><TextBox x:Name="PrintMaxZ" AutomationProperties.Name="Maximálna výška Z" Text="200"/></UniformGrid>
          <Expander x:Name="BambuOptions" Header="Referencia Bambu Studio" Visibility="Collapsed">
           <StackPanel>
            <Button Content="Načítať referenciu…" Click="LoadBambuCarrier"/>
@@ -259,52 +273,51 @@
           <Button Content="Rýchla" Tag="0.28" Click="SetQuality" ToolTip="Vrstva 0,28 mm"/>
          </UniformGrid>
          <TextBlock Text="Výška vrstvy / šírka stopy (mm)" Style="{StaticResource Caption}"/>
-         <UniformGrid Columns="2"><TextBox x:Name="NpLayer" Text="0,2"/><TextBox x:Name="NpWidth" Text="0,42"/></UniformGrid>
+         <UniformGrid Columns="2"><TextBox x:Name="NpLayer" AutomationProperties.Name="Výška vrstvy" Text="0,2"/><TextBox x:Name="NpWidth" AutomationProperties.Name="Šírka stopy" Text="0,42"/></UniformGrid>
          <TextBlock Text="Steny / spodné / vrchné vrstvy" Style="{StaticResource Caption}"/>
-         <UniformGrid Columns="3"><TextBox x:Name="NpWalls" Text="2"/><TextBox x:Name="NpBottom" Text="3"/><TextBox x:Name="NpTop" Text="3"/></UniformGrid>
+         <UniformGrid Columns="3"><TextBox x:Name="NpWalls" AutomationProperties.Name="Počet stien" Text="2"/><TextBox x:Name="NpBottom" AutomationProperties.Name="Počet spodných vrstiev" Text="3"/><TextBox x:Name="NpTop" AutomationProperties.Name="Počet vrchných vrstiev" Text="3"/></UniformGrid>
          <CheckBox x:Name="NpSolidPrint" Content="Plná výplň (100 %)" IsChecked="True"/>
          <StackPanel x:Name="SparseOptions" Visibility="Collapsed">
           <TextBlock Text="Riedka výplň (%) • iba náhľad" Foreground="#FFC16E"/>
-          <TextBox x:Name="NpDensity" Text="20"/>
+          <TextBox x:Name="NpDensity" AutomationProperties.Name="Hustota výplne" Text="20"/>
          </StackPanel>
          <Expander Header="Zakrivené vrstvy" x:Name="CurveOptions" Visibility="Collapsed">
           <StackPanel>
            <TextBlock Text="Max. posun / výška prechodu (mm)"/>
-           <UniformGrid Columns="2"><TextBox x:Name="NpOffset" Text="1,5"/><TextBox x:Name="NpTransition" Text="4"/></UniformGrid>
-           <TextBlock Text="Maximálny sklon dráhy (°)"/><TextBox x:Name="NpSlope" Text="12"/>
+           <UniformGrid Columns="2"><TextBox x:Name="NpOffset" AutomationProperties.Name="Maximálny posun" Text="1,5"/><TextBox x:Name="NpTransition" AutomationProperties.Name="Výška prechodu" Text="4"/></UniformGrid>
+           <TextBlock Text="Maximálny sklon dráhy (°)"/><TextBox x:Name="NpSlope" AutomationProperties.Name="Maximálny sklon" Text="12"/>
           </StackPanel>
          </Expander>
          <Border Style="{StaticResource Divider}"/>
          <TextBlock Text="Materiál a pohyby" Style="{StaticResource Heading}"/>
          <TextBlock Text="Filament (mm) / rýchlosť (mm/s) / tok (mm³/s)" Style="{StaticResource Caption}"/>
-         <UniformGrid Columns="3"><TextBox x:Name="NpFilament" Text="1,75"/><TextBox x:Name="NpFeed" Text="30"/><TextBox x:Name="NpFlow" Text="8"/></UniformGrid>
+         <UniformGrid Columns="3"><TextBox x:Name="NpFilament" AutomationProperties.Name="Priemer filamentu" Text="1,75"/><TextBox x:Name="NpFeed" AutomationProperties.Name="Rýchlosť tlače" Text="30"/><TextBox x:Name="NpFlow" AutomationProperties.Name="Objemový tok" Text="8"/></UniformGrid>
          <StackPanel x:Name="TemperatureOptions">
           <TextBlock Text="Teplota trysky / podložky (°C)" Style="{StaticResource Caption}"/>
-          <UniformGrid Columns="2"><TextBox x:Name="PrintNozzleTemp" Text="220"/><TextBox x:Name="PrintBedTemp" Text="60"/></UniformGrid>
+          <UniformGrid Columns="2"><TextBox x:Name="PrintNozzleTemp" AutomationProperties.Name="Teplota trysky" Text="220"/><TextBox x:Name="PrintBedTemp" AutomationProperties.Name="Teplota podložky" Text="60"/></UniformGrid>
          </StackPanel>
          <Expander Header="Presuny a chladenie">
           <StackPanel>
            <TextBlock Text="Retrakcia (mm) / rýchlosť (mm/s)"/>
-           <UniformGrid Columns="2"><TextBox x:Name="PrintRetract" Text="0,6"/><TextBox x:Name="PrintRetractSpeed" Text="25"/></UniformGrid>
+           <UniformGrid Columns="2"><TextBox x:Name="PrintRetract" AutomationProperties.Name="Retrakcia" Text="0,6"/><TextBox x:Name="PrintRetractSpeed" AutomationProperties.Name="Rýchlosť retrakcie" Text="25"/></UniformGrid>
            <TextBlock Text="Zdvih (mm) / rýchlosť Z (mm/s)"/>
-           <UniformGrid Columns="2"><TextBox x:Name="PrintClearance" Text="2"/><TextBox x:Name="NpZSpeed" Text="5"/></UniformGrid>
-           <TextBlock Text="Ventilátor od druhej vrstvy (%)"/><TextBox x:Name="PrintFan" Text="100"/>
+           <UniformGrid Columns="2"><TextBox x:Name="PrintClearance" AutomationProperties.Name="Zdvih" Text="2"/><TextBox x:Name="NpZSpeed" AutomationProperties.Name="Rýchlosť Z" Text="5"/></UniformGrid>
+           <TextBlock Text="Ventilátor od druhej vrstvy (%)"/><TextBox x:Name="PrintFan" AutomationProperties.Name="Výkon ventilátora" Text="100"/>
            <TextBlock Text="Dodatočný posun dráh X / Y (mm)"/>
-           <UniformGrid Columns="2"><TextBox x:Name="PrintOffsetX" Text="0"/><TextBox x:Name="PrintOffsetY" Text="0"/></UniformGrid>
+           <UniformGrid Columns="2"><TextBox x:Name="PrintOffsetX" AutomationProperties.Name="Posun dráh X" Text="0"/><TextBox x:Name="PrintOffsetY" AutomationProperties.Name="Posun dráh Y" Text="0"/></UniformGrid>
           </StackPanel>
          </Expander>
          <Expander Header="Hotend a export G-code" x:Name="ExportSettings">
           <StackPanel>
            <TextBlock Text="Hodnoty sú ukážkové. Na náhľad nepotrebuješ nič potvrdzovať. Na export nastav parametre vlastného stroja." Foreground="#F6C486"/>
            <TextBlock Text="Polomer špičky / tela (mm)"/>
-           <UniformGrid Columns="2"><TextBox x:Name="NpTipRadius" Text="0,25"/><TextBox x:Name="NpBodyRadius" Text="5"/></UniformGrid>
+           <UniformGrid Columns="2"><TextBox x:Name="NpTipRadius" AutomationProperties.Name="Polomer špičky" Text="0,25"/><TextBox x:Name="NpBodyRadius" AutomationProperties.Name="Polomer tela" Text="5"/></UniformGrid>
            <TextBlock Text="Výška začiatku rozšírenia / plného priemeru nad špičkou (mm)"/>
-           <UniformGrid Columns="2"><TextBox x:Name="NpBodyStart" Text="0,1"/><TextBox x:Name="NpBodyTop" Text="8"/></UniformGrid>
+           <UniformGrid Columns="2"><TextBox x:Name="NpBodyStart" AutomationProperties.Name="Výška začiatku rozšírenia" Text="0,1"/><TextBox x:Name="NpBodyTop" AutomationProperties.Name="Výška plného priemeru" Text="8"/></UniformGrid>
            <CheckBox x:Name="NpMeasured"><TextBlock Text="Rozmery hotendu mám potvrdené meraním."/></CheckBox>
            <CheckBox x:Name="PrintConfirmed"><TextBlock Text="Overil som profil stroja, materiál, teploty a limity pohybu."/></CheckBox>
           </StackPanel>
          </Expander>
-         <Button Content="Nastavenia exportu" Click="ShowExportSettings"/>
          <Button x:Name="NonplanarReportButton" Content="Uložiť report výpočtu (JSON)" Click="SaveNonplanarReport" IsEnabled="False"/>
          <Button Content="Prehrať B3D G-code…" Click="OpenNonplanarPlayback"/>
          <Expander Header="Rýchly geometrický náhľad">

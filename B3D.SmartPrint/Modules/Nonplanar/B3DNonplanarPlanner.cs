@@ -41,7 +41,7 @@ public sealed record B3DNonplanarSettings(double LayerHeightMm=0.15,double LineW
         Range(NozzleBodyTopHeightMm,NozzleBodyStartHeightMm+0.1,50,nameof(NozzleBodyTopHeightMm));
         if(WallCount<1||WallCount>20||BottomLayers<0||BottomLayers>100||TopLayers<0||TopLayers>100)throw new ArgumentOutOfRangeException(nameof(WallCount));
         Range(InfillPercent,1,100,nameof(InfillPercent));
-        if(LayerHeightMm>MaximumNormalLayerMm)throw new ArgumentException("Nominal layer height exceeds material limit.");
+        if(LayerHeightMm>MaximumNormalLayerMm)throw new ArgumentException("Výška vrstvy prekračuje povolenú hrúbku pre materiál.");
     }
 }
 public sealed record B3DNonplanarIssue(string Code,string Message,bool Blocking);
@@ -98,7 +98,7 @@ public static class B3DNonplanarPlanner
     {
         settings.Validate();var (min,max)=model.Bounds();
         if(!float.IsFinite(min.X)||!float.IsFinite(max.Z)||min.Z< -1e-6||min.Z>0.001||max.X-min.X<0.001||max.Y-min.Y<0.001)
-            throw new InvalidDataException("Place a finite, non-flat model on Z=0 before nonplanar planning.");
+            throw new InvalidDataException("Polož model na podložku do výšky Z = 0 mm a skontroluj jeho rozmery.");
         int n=settings.GridSize;
         double sx=(max.X-min.X)/(n-1),sy=(max.Y-min.Y)/(n-1);
         var values=new double[n,n];
@@ -154,7 +154,7 @@ public static class B3DNonplanarPlanner
         CancellationToken token=default,IProgress<string>? progress=null)
     {
         ArgumentNullException.ThrowIfNull(model);settings.Validate();token.ThrowIfCancellationRequested();
-        if(model.Count>100_000)throw new InvalidDataException("Nonplanar development input limit: 100000 triangles.");
+        if(model.Count>100_000)throw new InvalidDataException("Na výpočet použi Redukciu siete a zníž počet trojuholníkov na najviac 100 000.");
         foreach(var tri in model.Triangles)
         {
             token.ThrowIfCancellationRequested();
@@ -166,24 +166,24 @@ public static class B3DNonplanarPlanner
         progress?.Report("Kontrola siete");
         var mesh=B3DMeshAnalysis.Analyze(model);
         if(!mesh.IsWatertight||mesh.InconsistentWindingEdges>0||mesh.DegenerateTriangles>0)
-            throw new InvalidDataException("Nonplanar planning requires a closed consistently oriented mesh without degenerate triangles.");
-        progress?.Report("Výpočet deformačného poľa");
+            throw new InvalidDataException("Pred výpočtom oprav sieť modelu. " + string.Join(" ",mesh.Warnings));
+        if(settings.MaximumOffsetMm>0)progress?.Report("Výpočet deformačného poľa");
         var field=BuildField(model,settings,token);
-        progress?.Report("Zjemnenie a premapovanie siete");
+        if(field.MaximumOffsetMm>0)progress?.Report("Zjemnenie a premapovanie siete");
         var flattened=field.MaximumOffsetMm==0?model:field.FlattenMesh(model,cancellation:token);
-        progress?.Report("Porovnávacie rovinné rezy");
+        progress?.Report("Rovinné rezy");
         var original=B3DSliceEngine.Slice(model,settings.LayerHeightMm,5000,token);
         var before=MeasureOverhang(original,settings.OverhangDegrees,token);
         progress?.Report("Mapovanie uzavretých dutín a dostupnosti podpier");
         var access=B3DSupportAccess.Analyze(original,settings.OverhangDegrees,token:token);
-        progress?.Report("Rezy v deformačnom priestore");
+        progress?.Report("Výpočet stien a výplne");
         var (warpedMin,warpedMax)=flattened.Bounds();
         double warpedHeight=(double)warpedMax.Z-warpedMin.Z;
         int layerCount=Math.Max(1,(int)Math.Ceiling(warpedHeight/settings.LayerHeightMm-1e-6));
         // Distribute the residual through the stack instead of emitting an arbitrarily thin final layer.
         double effectiveHeight=warpedHeight/layerCount;
         var layers=field.MaximumOffsetMm==0&&Math.Abs(original.Height-effectiveHeight)<1e-8?original:B3DSliceEngine.Slice(flattened,effectiveHeight,5000,token);
-        var after=MeasureOverhang(layers,settings.OverhangDegrees,token);
+        var after=ReferenceEquals(layers,original)?before:MeasureOverhang(layers,settings.OverhangDegrees,token);
         var planar=B3DLayerPathPlanner.Plan(layers,new(settings.LineWidthMm,settings.WallCount,settings.BottomLayers,settings.TopLayers,
             settings.SolidInfill?settings.LineWidthMm:Math.Min(100,settings.LineWidthMm*100/settings.InfillPercent),settings.LineWidthMm,45,true,settings.SolidInfill?settings.LineWidthMm*0.5:0),token);
         var issues=new List<B3DNonplanarIssue>();var codes=new HashSet<string>();
@@ -200,7 +200,7 @@ public static class B3DNonplanarPlanner
         double farClearance=settings.NozzleBodyTopHeightMm-maxGradient*settings.NozzleBodyRadiusMm;
         if(Math.Min(nearClearance,farClearance)<0.02)
             Issue("NOZZLE_ENVELOPE","Analytická obálka trysky nemá rezervu voči maximálnemu sklonu vrstvy.");
-        progress?.Report("Spätné mapovanie zakrivených dráh");
+        progress?.Report("Výpočet extrúzie a rýchlosti");
         var output=new List<B3DNonplanarPath>();int pointCount=0;double minLayer=double.PositiveInfinity,maxLayer=0;
         double filamentArea=Math.PI*settings.FilamentDiameterMm*settings.FilamentDiameterMm/4;
         foreach(var path in planar.Paths)
@@ -217,7 +217,7 @@ public static class B3DNonplanarPlanner
                 int steps=checked(Math.Max(1,(int)Math.Ceiling(xyLength/step)));
                 for(int i=edge==1?0:1;i<=steps;i++)
                 {
-                    token.ThrowIfCancellationRequested();if(++pointCount>500_000)throw new InvalidDataException("Nonplanar point budget exceeded.");
+                    token.ThrowIfCancellationRequested();if(++pointCount>500_000)throw new InvalidDataException("Dráhy presiahli 500 000 bodov. Použi hrubšie vrstvy alebo zjednoduš model.");
                     double t=i/(double)steps,x=a.X+t*(b.X-a.X),y=a.Y+t*(b.Y-a.Y);
                     var p=new B3DPosition(x,y,field.PhysicalZ(x,y,flatZ));
                     // Conservative normal-thickness range using the GLOBAL surface gradient bound.
@@ -254,7 +254,7 @@ public static class B3DNonplanarPlanner
         if(output.Count==0)Issue("EMPTY_PATHS","Nevznikli žiadne dráhy.");
         Issue("TRAVELS_NOT_VALIDATED","Prejazdy, Z-hop a úplná spojitá kolízia hotendu ešte nie sú súčasťou nonplanárneho validátora.");
         Issue("SUPPORTS_NOT_PROVEN","Zmena geometrického skóre previsov nie je dôkaz tlače bez podpier ani úspora materiálu.",false);
-        progress?.Report("Nonplanárny výpočet dokončený");
+        progress?.Report("Výpočet dráh dokončený");
         return new(output,field,before,after,issues,flattened.Count,layers.Layers.Count,
             double.IsFinite(minLayer)?minLayer:0,maxLayer,false,false,settings,
             B3DNonplanarReport.Fingerprint(model),model.Name,access);
