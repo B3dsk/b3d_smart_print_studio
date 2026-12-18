@@ -15,7 +15,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: |
@@ -35,10 +35,13 @@ jobs:
           $receipt = Join-Path $folder 'result.txt'
           $app = Start-Process ./B3D.SmartPrint/bin/Release/net8.0-windows/B3D.SmartPrint.exe -ArgumentList @('--workspace-smoke', ('"'+$model+'"'), ('"'+$folder+'"')) -PassThru
           if (!$app.WaitForExit(180000)) { $app.Kill(); throw 'Workspace test timed out' }
-          if (Test-Path $receipt) { Get-Content $receipt }
+          if (Test-Path $receipt) {
+            $result = (Get-Content $receipt -Raw) -replace '[\r\n]+',' '
+            Write-Host "::notice title=Workspace test::$result"
+          }
           if ($app.ExitCode -ne 0 -or !(Test-Path $receipt) -or !(Get-Content $receipt -Raw).StartsWith('PASS:')) { throw 'Workspace test failed' }
       - name: Keep workspace test screenshots
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         if: always()
         with:
           name: workspace-test
@@ -52,7 +55,7 @@ jobs:
         run: ./tools/Test-Launcher.ps1 -Executable ./publish-win-x64/B3D.SmartPrint.exe
       - name: Preserve tested binaries
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: windows-release
           compression-level: 0
@@ -72,7 +75,7 @@ jobs:
       group: publish-dev
       cancel-in-progress: false
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: windows-release
       - name: Publish development release

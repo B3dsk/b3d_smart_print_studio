@@ -22,35 +22,49 @@ function Invoke-WebRequest([switch]$UseBasicParsing, $TimeoutSec, $Uri, $OutFile
     else { [IO.File]::WriteAllText($OutFile, 'truncated') }
 }
 function Stop-TestStudio {
-    $app = Get-Process -Name B3D.SmartPrint | Where-Object { $_.Path -eq $target }
-    if (!$app -or $app.MainWindowTitle -notlike 'B3D SmartPrint Studio*') { throw 'Studio window missing' }
+    # The HWND can exist before WPF assigns the window title.
+    for ($i = 0; $i -lt 50; $i++) {
+        $app = Get-Process -Name B3D.SmartPrint -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $target }
+        if ($app -and $app.MainWindowTitle -like 'B3D SmartPrint Studio*') { break }
+        Start-Sleep -Milliseconds 100
+    }
+    if (!$app -or $app.MainWindowTitle -notlike 'B3D SmartPrint Studio*') { throw "Studio window missing. Title '$($app.MainWindowTitle)'." }
     $app.Kill()
     $app.WaitForExit()
 }
 try {
     $env:LOCALAPPDATA = $testRoot
     $env:B3D_DEV_OFFLINE = '0'
+    $stage = 'first download'
     $script:downloads = 0
     & $launcher
     Stop-TestStudio
+    $stage = 'reuse'
     & $launcher
     Stop-TestStudio
     if ($script:downloads -ne 1) { throw 'Unchanged EXE downloaded again' }
 
+    $stage = 'interrupted update'
     $digest = '0' * 64
     & $launcher
     Stop-TestStudio
     if ($script:downloads -ne 2) { throw 'Update was not attempted' }
+    $stage = 'offline batch file'
     $env:B3D_DEV_OFFLINE = '1'
-    cmd.exe /d /c 'START_B3D.bat <nul'
-    if ($LASTEXITCODE -ne 0) { throw 'Offline BAT failed' }
+    $result = cmd.exe /d /c 'START_B3D.bat <nul' 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "Offline BAT failed. $result" }
     Stop-TestStudio
 
+    $stage = 'modified cache'
     [IO.File]::WriteAllText($target, 'modified')
     $rejected = $false
     try { & $launcher } catch { $rejected = $_.Exception.Message -eq 'Offline rezim.' }
     if (!$rejected) { throw 'Corrupt offline cache was not refused' }
     Write-Host 'PASS launcher download, reuse, corrupt update, offline start, corrupt cache refusal'
+} catch {
+    $message = "$stage - $($_.Exception.Message) $($_.ScriptStackTrace)" -replace '[\r\n]+',' '
+    Write-Host "::error title=Launcher check::$message"
+    throw
 } finally {
     $env:LOCALAPPDATA = $localData
     $env:B3D_DEV_OFFLINE = $offline
