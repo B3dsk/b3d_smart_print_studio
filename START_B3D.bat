@@ -20,6 +20,16 @@ $marker = "$exe.sha256"
 $pending = "$exe.download"
 $backup = "$exe.previous"
 
+function Get-StudioHash([string]$Path) {
+    $stream = [IO.File]::OpenRead($Path)
+    try {
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try {
+            return [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '')
+        } finally { $sha.Dispose() }
+    } finally { $stream.Dispose() }
+}
+
 function Start-Studio {
     $app = Start-Process -FilePath $exe -WorkingDirectory $root -PassThru
     for ($i = 0; $i -lt 120; $i++) {
@@ -34,7 +44,7 @@ function Start-Studio {
 # Serialize double clicks while checking, replacing and opening the same executable.
 $lock = [IO.File]::Open((Join-Path $root 'launcher.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
 try {
-    $hash = if ([IO.File]::Exists($exe)) { (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash }
+    $hash = if ([IO.File]::Exists($exe)) { Get-StudioHash $exe }
     $cached = $hash -and [IO.File]::Exists($marker) -and $hash -eq [IO.File]::ReadAllText($marker).Trim()
     $installed = $false
     try {
@@ -48,7 +58,7 @@ try {
             Write-Host 'Stahujem a overujem novu verziu z GitHubu...'
             $url = "https://github.com/$repo/releases/download/dev/B3D.SmartPrint.exe?v=$($asset.id)"
             Invoke-WebRequest -UseBasicParsing -TimeoutSec 600 -Uri $url -OutFile $pending
-            if ((Get-FileHash -LiteralPath $pending -Algorithm SHA256).Hash -ne $expected) {
+            if ((Get-StudioHash $pending) -ne $expected) {
                 throw 'Stiahnuty subor nezodpoveda kontrolnemu suctu vydania.'
             }
             if ([IO.File]::Exists($exe)) { [IO.File]::Replace($pending, $exe, $backup) }
