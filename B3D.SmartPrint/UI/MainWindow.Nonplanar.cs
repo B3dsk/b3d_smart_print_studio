@@ -111,7 +111,9 @@ public partial class MainWindow
                 NozzleBodyRadiusMm:N(NpBodyRadius),NozzleBodyStartHeightMm:N(NpBodyStart),
                 NozzleBodyTopHeightMm:N(NpBodyTop),NozzleDimensionsVerified:NpMeasured.IsChecked==true,
                 ConformalTop:NpObjective.SelectedIndex==1,SolidInfill:NpSolidPrint.IsChecked==true,
-                BedSupports:BedSupports.IsChecked==true, SupportPitch:BedSupports.IsChecked==true?N(SupportPitch):2.5,
+                BedSupports:BedSupports.IsChecked==true, SupportPitch:BedSupports.IsChecked==true && DenseSupports.IsChecked!=true?N(SupportPitch):2.5,
+                DenseSupports:BedSupports.IsChecked==true && DenseSupports.IsChecked==true,
+                ContactCalibrated:ContactCalibrated.IsChecked==true,
                 OverhangDegrees:BedSupports.IsChecked==true?N(SupportAngle):45,
                 WallCount:WholeNumber(NpWalls),BottomLayers:WholeNumber(NpBottom),
                 TopLayers:WholeNumber(NpTop),InfillPercent:NpSolidPrint.IsChecked==true?100:N(NpDensity));

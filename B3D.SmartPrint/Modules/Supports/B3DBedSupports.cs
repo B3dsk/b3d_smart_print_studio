@@ -15,7 +15,7 @@ public static class B3DBedSupports
         Clipper.InflatePaths(paths, delta, JoinType.Round, EndType.Polygon, 2, 5);
 
     public static List<B3DLayerPath> Plan(SliceStack stack, double width, double angle,
-        double pitch, CancellationToken token)
+        double pitch, CancellationToken token, bool dense = false)
     {
         if (!(width > 0 && angle > 0 && angle < 90 && pitch >= width && pitch <= 20))
             throw new ArgumentException("Skontroluj uhol previsu a rozstup podpier.");
@@ -56,6 +56,14 @@ public static class B3DBedSupports
             contact = Op(ClipType.Intersection, center, contact);
             var body = Op(ClipType.Difference, center, contact);
             double z = stack.Layers[i].PrintZ;
+            if (dense)
+            {
+                // All columns carry full infill. Keep the raster aligned through the stack.
+                var role = contact.Count > 0 ? B3DPathRole.Interface : B3DPathRole.Support;
+                B3DLayerPathPlanner.AddWalls(result, center, i, z, role);
+                B3DLayerPathPlanner.Raster(result, Offset(center,-width/2), i, z, width, 0, role, token);
+                continue;
+            }
             B3DLayerPathPlanner.AddWalls(result, center, i, z, B3DPathRole.Support);
             B3DLayerPathPlanner.Raster(result, Offset(body,-width/2), i, z, i == 0 ? width : pitch,
                 i%2*90, B3DPathRole.Support, token);

@@ -31,16 +31,21 @@ public partial class MainWindow
             box.TextChanged += (_, _) =>
             {
                 if (hotend.Contains(box)) NpMeasured.IsChecked = false;
+                ContactCalibrated.IsChecked = false;
                 PrintConfirmed.IsChecked = false;
                 if (box == PrintBedX || box == PrintBedY || box == PrintMaxZ) ApplyPlate();
                 SettingsChanged();
             };
         }
-        foreach (var box in new[] { BedSupports, NpSolidPrint, NpMeasured, PrintConfirmed, BambuSameModel })
+        foreach (var box in new[] { DenseSupports, ContactCalibrated, BedSupports, NpSolidPrint, NpMeasured, PrintConfirmed, BambuSameModel })
         {
             box.Checked += (_, _) => SettingsChanged();
             box.Unchecked += (_, _) => SettingsChanged();
         }
+        foreach (var box in new[] { BedSupports, DenseSupports, NpSolidPrint })
+            box.Unchecked += (_, _) => ContactCalibrated.IsChecked = false;
+        NpObjective.SelectionChanged += (_, _) => ContactCalibrated.IsChecked = false;
+        NpPrinter.SelectionChanged += (_, _) => ContactCalibrated.IsChecked = false;
         NpPrinter.SelectionChanged += NonplanarPrinterChanged;
         NpObjective.SelectionChanged += (_, _) => SettingsChanged();
         ShowPrepare(this, new RoutedEventArgs());
@@ -92,6 +97,10 @@ public partial class MainWindow
         OpenStlButton.IsEnabled = !loading;
         UndoButton.IsEnabled = !loading && undo.Count > 0;
         RedoButton.IsEnabled = !loading && redo.Count > 0;
+        bool dense = DenseSupports.IsChecked == true;
+        DenseOptions.Visibility = dense ? Visibility.Visible : Visibility.Collapsed;
+        SupportPitch.IsEnabled = !dense;
+        GridNote.Visibility = dense ? Visibility.Collapsed : Visibility.Visible;
         SupportSettings.Visibility = BedSupports.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         SparseOptions.Visibility = NpSolidPrint.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
         CurveOptions.Visibility = NpObjective.SelectedIndex == 0 ? Visibility.Collapsed : Visibility.Visible;

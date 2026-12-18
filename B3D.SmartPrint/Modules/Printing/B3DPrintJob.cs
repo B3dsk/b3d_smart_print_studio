@@ -60,6 +60,8 @@ public static class B3DPrintJobBuilder
         var moves=new List<B3DPrintMove>();var issues=new List<B3DPrintIssue>();
         foreach(var issue in result.Issues.Where(i=>i.Code!="TRAVELS_NOT_VALIDATED"))
             issues.Add(new(issue.Code,issue.Message,Blocking:issue.Blocking));
+        if (profile.BambuBody && settings.BedSupports && settings.DenseSupports)
+            issues.Add(new("SUPPORT_CARRIER","Referencia Bambu nepodporuje export pridaných podpier."));
         if(!profile.ParametersConfirmed)issues.Add(new("UNCONFIRMED_MACHINE","Zadaj a potvrď profil stroja; predvyplnené hodnoty nie sú profil Bambu/Prusa."));
         if(!settings.SolidInfill)issues.Add(new("SPARSE_NOT_SUPPORTED","Prvý exportný režim vyžaduje plnú výplň. Mosty v riedkej výplni zatiaľ nie sú kalibrované."));
         var cursor=profile.InitialPosition??new B3DPosition(0,0,0);double highest=0;bool printed=false;

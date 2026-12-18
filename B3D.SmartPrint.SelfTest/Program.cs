@@ -96,6 +96,19 @@ var cube=new StlModel{Name="cube.stl",Triangles=new(){
  new(v0,v2,v1),new(v0,v3,v2), new(v4,v5,v6),new(v4,v6,v7),
  new(v0,v1,v5),new(v0,v5,v4), new(v1,v2,v6),new(v1,v6,v5),
  new(v2,v3,v7),new(v2,v7,v6), new(v3,v0,v4),new(v3,v4,v7)}};
+var towerTest = BuildPlate.SupportSample();
+var towerConfig = new B3DNonplanarSettings(LayerHeightMm:.2,MaximumOffsetMm:0,SolidInfill:true,
+    BedSupports:true,DenseSupports:true,ContactCalibrated:true,NozzleDimensionsVerified:true);
+B3DPrintJob TowerJob(B3DNonplanarSettings config) => B3DPrintJobBuilder.Build(
+    B3DNonplanarPlanner.Plan(towerTest,config),new(ParametersConfirmed:true));
+var towerJob = TowerJob(towerConfig);
+var noInterface = towerJob.Moves.Select(m=>m.Role==B3DPathRole.Interface ? m with {Role=B3DPathRole.Support}:m).ToArray();
+Check(B3DPrintValidation.Validate(noInterface,B3DNonplanarPlanner.Plan(towerTest,towerConfig),towerJob.Profile)
+    .Any(i=>i.Code=="UNSUPPORTED_DEPOSITION"), "Ordinary supports cannot substitute for a calibrated interface");
+Check(towerJob.ExportAllowed && towerJob.Moves.Any(m=>m.Role==B3DPathRole.Interface), "Dense support contact on synthetic fixture");
+Check(!TowerJob(towerConfig with {ContactCalibrated=false}).ExportAllowed, "Uncalibrated supports blocked");
+Check(!TowerJob(towerConfig with {LayerHeightMm=.25}).ExportAllowed, "Excessive contact gap blocked");
+Check(!TowerJob(towerConfig with {BedSupports=false}).ExportAllowed, "Floating body without supports blocked");
 var stack=B3DSliceEngine.Slice(cube,1);
 Check(stack.Layers.Count==10,"B3D Engine: 10 skutocnych rezov kocky");
 Check(stack.Layers.All(l=>l.ClosedContours.Count==1 && l.OpenChains==0),"B3D Engine: uzavrety obrys na kazdej vrstve");
@@ -333,6 +346,11 @@ if(sourceRoot is not null)
         if(Path.GetFileName(example).StartsWith("04_"))
         {
             var supported = B3DNonplanarPlanner.Plan(exampleModel,new(LayerHeightMm:.2,MaximumOffsetMm:0,BedSupports:true,SolidInfill:true,NozzleDimensionsVerified:true));
+            var curvedSupports = B3DNonplanarPlanner.Plan(exampleModel, towerConfig with
+                { MaximumOffsetMm=.3, TransitionHeightMm=1, ConformalTop=true, GridSize=9 });
+            Check(curvedSupports.Field.MaximumOffsetMm>0 && curvedSupports.Paths.Any(p=>p.Role==B3DPathRole.Support)
+                && curvedSupports.Issues.Any(i=>i.Code=="CONTACT_MODE" && i.Blocking),
+                "Nonplanar and dense supports combined remain preview-only");
             var supportJob = B3DPrintJobBuilder.Build(supported,new(ParametersConfirmed:true));
             Check(supportJob.Moves.Any(m=>m.Role==B3DPathRole.Support && m.FilamentDelta>0), "Support extrusion reaches preview");
             Check(!supportJob.ExportAllowed && supportJob.Issues.Any(i=>i.Code=="SUPPORT_PREVIEW"), "Unverified contacts cannot export");

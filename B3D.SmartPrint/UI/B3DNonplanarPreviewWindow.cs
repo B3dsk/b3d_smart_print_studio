@@ -35,6 +35,7 @@ public sealed class B3DPrintPreview : UserControl
     bool syncing;
     double playStart;
 
+    internal readonly CheckBox SlopeSwitch = new();
     internal int LayerCount => ends.Length;
     internal int CurrentLayer
     {
@@ -107,6 +108,20 @@ public sealed class B3DPrintPreview : UserControl
             box.Click += (_,_) => view.Filter(index,box.IsChecked == true);
             filters.Children.Add(box);
         }
+        var slopes = SlopeSwitch;
+        slopes.Content = "Sklon dráhy";
+        slopes.Foreground = Brushes.White;
+        slopes.Margin = new Thickness(4);
+        var legend = new WrapPanel { Visibility = Visibility.Collapsed };
+        foreach (var band in PathView.SlopeColors)
+            legend.Children.Add(new TextBlock { Text = band.Name, Foreground = band.Color, Margin = new Thickness(4) });
+        slopes.Click += (_,_) =>
+        {
+            legend.Visibility = slopes.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            view.ShowSlope(slopes.IsChecked == true);
+        };
+        filters.Children.Add(slopes);
+        header.Children.Add(legend);
         var footer = new StackPanel();
         DockPanel.SetDock(footer,Dock.Bottom);
         root.Children.Add(footer);
@@ -265,6 +280,12 @@ public sealed class B3DPrintPreview : UserControl
             ("Vonkajšia stena",Brushes.DeepSkyBlue), ("Vnútorná",Brushes.Turquoise),
             ("Plná výplň",Brushes.Orange), ("Riedka",Brushes.LightGreen), ("Podpery",Brushes.Orchid), ("Kontakt",Brushes.Gold), ("Presuny",Brushes.LightSlateGray)
         };
+        public static readonly (string Name, Brush Color)[] SlopeColors = {
+            ("0–1°", Brushes.LightSkyBlue), ("1–5°", Brushes.Turquoise), ("5–10°", Brushes.Gold),
+            ("10–15°", Brushes.Orange), ("15° a viac", Brushes.Salmon), ("Presuny", Brushes.LightSlateGray)
+        };
+        bool slope;
+        public void ShowSlope(bool enabled) { slope = enabled; Refresh(); }
         readonly bool[] shown = { true,true,true,true,true,true,false };
         readonly IReadOnlyList<B3DPrintMove> moves;
         readonly Rect3D bounds;
@@ -374,8 +395,9 @@ public sealed class B3DPrintPreview : UserControl
         int DrawMoves(DrawingContext dc,int start,int end,Func<B3DPosition,Point> project)
         {
             int segments = 0;
-            var paths = new StreamGeometry[Roles.Length];
-            var contexts = new StreamGeometryContext[Roles.Length];
+            var palette = slope ? SlopeColors : Roles;
+            var paths = new StreamGeometry[palette.Length];
+            var contexts = new StreamGeometryContext[palette.Length];
             for (int i = 0; i < paths.Length; i++)
             {
                 paths[i] = new StreamGeometry();
@@ -387,6 +409,14 @@ public sealed class B3DPrintPreview : UserControl
                 if (m.Kind is B3DMotionKind.Retract or B3DMotionKind.Unretract) continue;
                 int key = m.Kind == B3DMotionKind.Travel ? Roles.Length-1 : (int)m.Role;
                 if ((uint)key >= shown.Length || !shown[key]) continue;
+                if (slope)
+                {
+                    var dx = m.To.X - m.From.X;
+                    var dy = m.To.Y - m.From.Y;
+                    var degrees = Math.Atan2(Math.Abs(m.To.Z-m.From.Z), Math.Sqrt(dx*dx+dy*dy))*180/Math.PI;
+                    key = m.Kind == B3DMotionKind.Travel ? palette.Length-1 :
+                        degrees switch { <1 => 0, <5 => 1, <10 => 2, <15 => 3, _ => 4 };
+                }
                 var context = contexts[key];
                 context.BeginFigure(project(m.From),false,false);
                 context.LineTo(project(m.To),true,false);
@@ -396,7 +426,7 @@ public sealed class B3DPrintPreview : UserControl
             {
                 contexts[i].Close();
                 paths[i].Freeze();
-                dc.DrawGeometry(null,new Pen(Roles[i].Color,i == Roles.Length-1 ? .8 : 1.6),paths[i]);
+                dc.DrawGeometry(null,new Pen(palette[i].Color,i == palette.Length-1 ? .8 : 1.6),paths[i]);
             }
             return segments;
         }

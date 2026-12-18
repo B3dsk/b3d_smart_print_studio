@@ -20,7 +20,7 @@ public sealed record B3DNonplanarSettings(double LayerHeightMm=0.15,double LineW
     double NozzleTipRadiusMm=0.25,double NozzleBodyRadiusMm=5,
     double NozzleBodyStartHeightMm=0.1,double NozzleBodyTopHeightMm=8,
     bool NozzleDimensionsVerified=false,bool ConformalTop=false,bool SolidInfill=false,
-    int WallCount=2,int BottomLayers=3,int TopLayers=3,double InfillPercent=100.0/6, bool BedSupports=false, double SupportPitch=2.5)
+    int WallCount=2,int BottomLayers=3,int TopLayers=3,double InfillPercent=100.0/6, bool BedSupports=false, double SupportPitch=2.5, bool DenseSupports=false, bool ContactCalibrated=false)
 {
     public void Validate()
     {
@@ -207,10 +207,17 @@ public static class B3DNonplanarPlanner
         if (settings.BedSupports)
         {
             progress?.Report("Podpery z podložky a kontaktné vrstvy");
-            var supports = B3DBedSupports.Plan(layers, settings.LineWidthMm, settings.OverhangDegrees, settings.SupportPitch, token);
+            var supports = B3DBedSupports.Plan(layers, settings.LineWidthMm, settings.OverhangDegrees, settings.SupportPitch, token, settings.DenseSupports);
             if (supports.Count > 0)
             {
-                Issue("SUPPORT_PREVIEW","Podpery s jednou voľnou vrstvou sú skúšobné. Export vyžaduje overenie mostov a oddeliteľnosti.");
+                if (settings.DenseSupports)
+                {
+                    if (!settings.ContactCalibrated)
+                        Issue("CONTACT_CALIBRATION","Over medzeru na skúšobnej tlači s rovnakým materiálom a výškou vrstvy.");
+                    if (settings.MaximumOffsetMm != 0 || layers.Height > .200001)
+                        Issue("CONTACT_MODE","Export hustých podpier vyžaduje rovinné vrstvy do 0,20 mm.");
+                }
+                else Issue("SUPPORT_PREVIEW","Podpery s jednou voľnou vrstvou sú skúšobné. Export vyžaduje overenie mostov a oddeliteľnosti.");
                 ordered = supports.Concat(planar.Paths).OrderBy(p => p.LayerIndex);
             }
             else Issue("NO_SUPPORT_COLUMNS","Nevznikli podpery dostupné priamo z podložky.",false);

@@ -44,7 +44,7 @@ public static class B3DPrintValidation
             }
         }
         static int Bin(double coordinate)=>(int)Math.Floor(coordinate/Cell);
-        public bool Supports(B3DPosition p,double contact,double minZ,double maxZ)
+        public bool Supports(B3DPosition p,double contact,double minZ,double maxZ,bool interfaceOnly=false)
         {
             // Support entries are expanded by the maximum possible contact
             // distance, so a sample needs only its own cell and no deduplication.
@@ -52,6 +52,7 @@ public static class B3DPrintValidation
             foreach(var id in bucket.Items)
             {
                 var move=Items[id].Move;
+                if(interfaceOnly && move.Role!=B3DPathRole.Interface)continue;
                 if(PointDistance(p,move.From,move.To,out var u)>contact)continue;
                 double top=move.From.Z+(move.To.Z-move.From.Z)*u;
                 if(top>=minZ&&top<=maxZ)return true;
@@ -107,7 +108,7 @@ public static class B3DPrintValidation
         void Issue(string code,string text,int index){if(codes.Add(code))issues.Add(new(code,text,index));}
         double radius=s.LineWidthMm*0.5;var deposited=new Index();
         bool collided=false,unsupported=false;
-        var current=new Index();Index? supporting=null;int currentLayer=-1;
+        var current=new Index();Index? supporting=null, twoBelow=null;int currentLayer=-1;
         B3DPrintMove? purge=null;
         // A bead can only collide if some later tip passes below its top.
         // This leaves the collision index empty for flat, ascending prints.
@@ -181,7 +182,7 @@ public static class B3DPrintValidation
             {
                 if(move.LayerIndex!=currentLayer+1)
                     Issue("MISSING_LAYER","Dráhy vynechali vrstvu alebo nie sú v poradí.",move.Index);
-                supporting=current;current=new Index();currentLayer=move.LayerIndex;
+                twoBelow=s.DenseSupports?supporting:null;supporting=current;current=new Index();currentLayer=move.LayerIndex;
             }
             if(move.LayerIndex>=0&&!unsupported)
             {
@@ -197,6 +198,11 @@ public static class B3DPrintValidation
                     if(samples>10000)throw new InvalidDataException("Support sampling budget exceeded.");
                     double xyMargin=length/samples*0.5;
                     double contact=s.LineWidthMm*(1-profile.MinimumOverlap)-xyMargin;
+                    bool allowContact = s.BedSupports && s.DenseSupports && s.ContactCalibrated &&
+                        s.SolidInfill && !profile.BambuBody && s.MaximumOffsetMm==0 && result.Field.MaximumOffsetMm==0 &&
+                        move.Role is not (B3DPathRole.Support or B3DPathRole.Interface) && move.LayerIndex>=2;
+                    double contactZ = flatBottoms.GetValueOrDefault(move.LayerIndex-1,double.NaN);
+                    double gap = flatBottom-contactZ;
                     for(int i=0;i<=samples;i++)
                     {
                         token.ThrowIfCancellationRequested();double f=i/(double)samples;
@@ -207,6 +213,10 @@ public static class B3DPrintValidation
                         bool found=supporting!=null&&supporting.Supports(p,contact,
                             bottom-profile.SupportGapTolerance+result.Field.GradientBound*xyMargin,
                             p.Z+profile.TipContactTolerance-result.Field.GradientBound*xyMargin);
+                        // Only the model can bridge a single calibrated layer to dense interface.
+                        // Neither support extrusion nor arbitrary model islands qualify as contact.
+                        if (!found && allowContact && gap>0 && gap<=.200001 && twoBelow!=null)
+                            found=twoBelow.Supports(p,contact,contactZ-.00001,contactZ+.00001,interfaceOnly:true);
                         if(!found){unsupported=true;Issue("UNSUPPORTED_DEPOSITION","Stopa nemá požadované pokrytie predchádzajúcou vrstvou pri pohybe "+move.Index+". Treba inú deformáciu, orientáciu alebo lokálnu podporu.",move.Index);break;}
                     }
                 }

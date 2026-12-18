@@ -66,7 +66,20 @@ public partial class MainWindow
             await Slice();
             Check(latestPrintJob!.Issues.Any(i => i.Code == "SUPPORT_PREVIEW") && !latestPrintJob.ExportAllowed, "Missing support preview");
             await Render("supports");
-            BedSupports.IsChecked = false;
+            OpenSupportSample(this, new RoutedEventArgs());
+            NpMeasured.IsChecked = PrintConfirmed.IsChecked = true;
+            await Slice();
+            Check(!latestPrintJob!.ExportAllowed && latestPrintJob.Issues.Any(i=>i.Code=="CONTACT_CALIBRATION"),"Missing calibration gate");
+            ContactCalibrated.IsChecked = true;
+            await Slice();
+            Check(latestPrintJob!.ExportAllowed,"Support fixture failed: " + NonplanarIssues.Text);
+            string supportFile = Path.Combine(folder,"support.gcode");
+            latestPrintJob.Export(supportFile);
+            Check(B3DGcodeCodec.Decode(await File.ReadAllTextAsync(supportFile)).Any(m=>m.Role==Modules.NativeSlicer.B3DPathRole.Interface),"Missing interface replay");
+            File.Delete(supportFile);
+            NpLayer.Text = "0,2";
+            Check(ContactCalibrated.IsChecked == false && latestPrintJob == null, "Stale contact calibration");
+            BedSupports.IsChecked = DenseSupports.IsChecked = false;
             OpenSample(examples.Single(i => i.Tag.ToString()!.StartsWith("05_")), new RoutedEventArgs());
             NpObjective.SelectedIndex = 1;
             NpOffset.Text = "1";
@@ -74,6 +87,9 @@ public partial class MainWindow
             Check(latestNonplanar!.Field.MaximumOffsetMm > 0, "Roof remained planar");
             var modes = ComparePlans(activeModel!, latestNonplanar.Settings!, latestPrintJob!.Profile, CancellationToken.None, true);
             Check(modes[0].Offset == 0 && modes[1].Offset > 0 && modes.All(m => m.Layers > 0), "Nonplanar comparison failed");
+            var slopeControl = ((B3DPrintPreview)PrintPreviewHost.Content).SlopeSwitch;
+            slopeControl.IsChecked = true;
+            slopeControl.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Render("roof");
             NpObjective.SelectedIndex = 0;
             OpenSample(this, new RoutedEventArgs());
@@ -108,7 +124,7 @@ public partial class MainWindow
             Check(Viewer.MoveCount > 0, "Empty G-code viewer");
             await Render("gcode");
             File.Delete(file);
-            File.WriteAllText(receipt, $"PASS: support preview, nonplanar roof, 3 modes, 3 quality plans, embedded updater, 5 embedded models, STL, mesh, layer navigation, scale, undo, 100 layers, {moves.Count} replayed moves, stale job invalidation, invalid fields, G-code viewer.");
+            File.WriteAllText(receipt, $"PASS: support preview, dense support export and replay, slope map, nonplanar roof, 3 modes, 3 quality plans, embedded updater, 5 embedded models, STL, mesh, layer navigation, scale, undo, 100 layers, {moves.Count} replayed moves, stale job invalidation, invalid fields, G-code viewer.");
             Application.Current.Shutdown(0);
         }
         catch (Exception ex)

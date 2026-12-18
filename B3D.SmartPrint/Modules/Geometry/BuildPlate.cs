@@ -6,6 +6,14 @@ namespace B3D.SmartPrint.Core;
 
 public static class BuildPlate
 {
+    public static StlModel SupportSample()
+    {
+        var cube = SampleCube();
+        var reference = cube.Transform(Vector3.Zero, Vector3.Zero, .5f);
+        var raised = cube.Transform(new Vector3(15,0,2), Vector3.Zero, .21f);
+        return new() { Name = "Skúška podpier.stl", Triangles = reference.Triangles.Concat(raised.Triangles).ToList() };
+    }
+
     public static StlModel SampleCube()
     {
         var triangles = new List<Triangle>();

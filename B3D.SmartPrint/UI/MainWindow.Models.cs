@@ -114,6 +114,17 @@ public partial class MainWindow
         return StlEngine.Read(input, item.Header + ".stl");
     }
 
+    void OpenSupportSample(object sender, RoutedEventArgs e)
+    {
+        if (loading) return;
+        NpObjective.SelectedIndex = 0;
+        NpSolidPrint.IsChecked = BedSupports.IsChecked = DenseSupports.IsChecked = true;
+        ContactCalibrated.IsChecked = PrintConfirmed.IsChecked = false;
+        NpLayer.Text = "0,20";
+        ReplaceModel(CenterOnBed(BuildPlate.SupportSample()));
+        Status.Text = "Malá kocka je 2 mm nad podložkou. Rozrež model a skontroluj podperu pod ňou.";
+    }
+
     void OpenSample(object sender, RoutedEventArgs e)
     {
         if (loading) return;

@@ -37,6 +37,10 @@ V okne porovnania zadaj hustotu v g/cm³, cenu filamentu v €/kg a prevádzku v
 
 ## Podpery a nonplanar
 
+- **Ukážka → Skúška podpier** nastaví rovinnú vrstvu 0,20 mm a plnú výplň. Vedľa referenčnej kocky je menší diel zdvihnutý o 2 mm. Skontroluj zlatú kontaktnú vrstvu a medzeru pod dielom.
+- **Husté podpery** môžu prejsť experimentálnym exportom pre Marlin XYZ iba s plnou výplňou, rovinnou vrstvou do 0,20 mm a po kontrolách pokrytia a kolízií. Potvrdenie oddeliteľnosti vyžaduje predchádzajúce fyzické overenie rovnakého materiálu, vrstvy a stroja. Hustá podpera môže k dielu priľnúť. Samotný náhľad to neoverí.
+- **Sklon dráhy** v náhľade rozlíši päť pásiem sklonu extrúzie podľa skutočných zmien XYZ. Presuny zostávajú sivé.
+
 - Šípkou vedľa **Ukážka** vyber **Previs**, zapni **Podpery z podložky** a zvoľ **Rozrezať na vrstvy**. V náhľade môžeš filtrovať fialové podpery a zlaté kontaktné dráhy. Zmenou rozstupu ovplyvníš hustotu mriežky. Stĺpce musia mať voľnú cestu k podložke.
 - Vyber **Zakrivená strecha** a **Porovnať rovinné a nonplanar**. Pri rovnakom nastavení sa prepočítajú rovinné vrstvy, zakrivený povrch a režim na zmenšenie previsu. Plocha bez opory je geometrický súčet cez vrstvy pred pridaním podpier. Nulový posun Z znamená rovinný výsledok. Klikni na variant a vypočítaj vrstvy.
 - Pri kombinácii s nonplanar sa podpery mapujú do rovnakého zakriveného priestoru ako model. Medzera je jedna miestna vrstva. Oddeliteľnosť a mosty zatiaľ neboli overené.
@@ -44,7 +48,7 @@ V okne porovnania zadaj hustotu v g/cm³, cenu filamentu v €/kg a prevádzku v
 ## Export a kontrola
 
 - **Nastavenia exportu** otvoria časť **Hotend a export G-code**. Predvolené údaje sú príklad. Zadaj parametre svojho stroja, materiálu a skutočné rozmery hotendu. Potvrď iba overené hodnoty a zopakuj výpočet. Pod **Výsledky kontrol** nájdeš dôvody prípadného zamietnutia.
-- Natívne **Exportovať G-code…** je experimentálne. Vyžaduje plnú výplň a úspešné kontroly. Riedka výplň je dostupná na náhľad. Pri vygenerovaných podperách zostáva export zablokovaný.
+- Natívne **Exportovať G-code…** je experimentálne. Vyžaduje plnú výplň a úspešné kontroly. Riedka výplň je dostupná na náhľad. Mriežkové podpery a kombinácia podpier s nonplanar sú iba na náhľad.
 - Bambu P1S a H2S vyžadujú zodpovedajúcu referenčnú podložku z Bambu Studio. Pred použitím skontroluj aj štartovací a koncový kód referencie. Náhľad B3D ich nezobrazuje.
 - Na karte **Kontrola G-code** môžeš preskúmať aj externý súbor. Zobrazenie dráh nenahrádza kontrolu kompatibility firmvéru ani fyzickú skúšku.
 - Všetky vrstvy a dráhy počíta vlastné jadro B3D. Karta **Profily tlače** podporuje import a kontrolu profilov. Pri použití procesu v B3D skontroluj osobitne stroj, teploty a materiál.
