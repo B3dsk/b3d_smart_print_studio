@@ -64,5 +64,5 @@ jobs:
             gh release create dev --target "$env:GITHUB_SHA" --title 'Development build' --notes 'Automaticky zostaveny vyvojovy prototyp. Nie je urceny na vyrobnu tlac.' --prerelease
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          gh release upload dev publish-win-x64/B3D.SmartPrint.exe --clobber
+          gh release upload dev publish-win-x64/B3D.SmartPrint.exe START_B3D.bat --clobber
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
