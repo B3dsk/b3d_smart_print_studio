@@ -44,13 +44,13 @@
      <GroupBox Grid.Row="2" Header="Kontroly a upozornenia"><TextBox x:Name="Warnings" Background="#111D2B" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/></GroupBox>
     </Grid>
    </Grid></TabItem>
-   <TabItem Header="Nonplanar • redukcia podpier"><Grid Margin="12"><Grid.ColumnDefinitions><ColumnDefinition Width="360"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <TabItem Header="B3D Slicer • vlastné jadro"><Grid Margin="12"><Grid.ColumnDefinitions><ColumnDefinition Width="360"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
-     <GroupBox Header="Vstup a deformačné pole"><StackPanel>
-      <Button Content="Otvoriť STL pre nonplanárny výpočet" Click="OpenNonplanarStl"/>
+     <GroupBox Header="Vstup a tlačové vrstvy"><StackPanel>
+      <Button Content="Otvoriť STL pre B3D slicer" Click="OpenNonplanarStl"/>
       <TextBlock x:Name="NonplanarModelText" Text="Použije sa aktívny model z Model Studio, položený na Z=0." TextWrapping="Wrap"/>
       <local:B3DMeshReductionPanel x:Name="NonplanarReductionPanel"/>
-      <TextBlock Text="Nonplanárny cieľ"/><ComboBox x:Name="NpObjective" SelectedIndex="0"><ComboBoxItem Content="Konformálne horné povrchy"/><ComboBoxItem Content="Redukcia podpier"/></ComboBox>
+      <TextBlock Text="Režim B3D slicera (bez Orca)"/><ComboBox x:Name="NpObjective" SelectedIndex="0"><ComboBoxItem Content="Rovinné vrstvy"/><ComboBoxItem Content="Nonplanar • konformálne horné povrchy"/><ComboBoxItem Content="Nonplanar • redukcia podpier"/></ComboBox>
       <CheckBox x:Name="NpSolidPrint" Content="Plná výplň (prvý exportný režim)" IsChecked="True" Foreground="{DynamicResource TextFg}" Margin="4"/>
       <TextBlock Text="Výška vrstvy (mm)"/><TextBox x:Name="NpLayer" Text="0.2"/>
       <TextBlock Text="Šírka stopy (mm)"/><TextBox x:Name="NpWidth" Text="0.42"/>
@@ -84,18 +84,18 @@
       <TextBlock Text="Ventilátor od druhej vrstvy (%)"/><TextBox x:Name="PrintFan" Text="100"/>
       <CheckBox x:Name="PrintConfirmed" Content="Potvrdzujem limity stroja, materiál a rozmery hotendu" Foreground="{DynamicResource TextFg}" Margin="4"/>
      </StackPanel></GroupBox>
-     <Button x:Name="NonplanarRunButton" Content="Vypočítať a porovnať s rovinnými vrstvami" Click="RunNonplanar"/>
+     <Button x:Name="NonplanarRunButton" Content="Naslicovať vlastným jadrom B3D" Click="RunNonplanar"/>
      <Button Content="Otvoriť B3D G-code na prehrávanie" Click="OpenNonplanarPlayback"/>
      <Button x:Name="NonplanarReportButton" Content="Uložiť report výpočtu (JSON)" Click="SaveNonplanarReport" IsEnabled="False"/>
-     <Button x:Name="NonplanarCancelButton" Content="Zrušiť nonplanárny výpočet" Click="CancelNonplanar" IsEnabled="False"/>
+     <Button x:Name="NonplanarCancelButton" Content="Zrušiť slicovanie" Click="CancelNonplanar" IsEnabled="False"/>
      <ProgressBar x:Name="NonplanarProgress" Height="10" Margin="4"/>
      <TextBlock x:Name="NonplanarStage" Text="Pripravené" TextWrapping="Wrap"/>
     </StackPanel></ScrollViewer>
     <Grid Grid.Column="1" Margin="12,0,0,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="160"/></Grid.RowDefinitions>
-     <StackPanel><TextBlock Text="Nonplanárne vrstvy • vstupný model" FontSize="24" FontWeight="Bold"/><TextBlock x:Name="NonplanarInputInfo" Text="Zatiaľ nie je načítaný model. Otvor STL alebo ho načítaj v Model Studio." TextWrapping="Wrap"/>
+     <StackPanel><TextBlock Text="B3D Slicer • vstupný model" FontSize="24" FontWeight="Bold"/><TextBlock x:Name="NonplanarInputInfo" Text="Zatiaľ nie je načítaný model. Otvor STL alebo ho načítaj v Model Studio." TextWrapping="Wrap"/>
       <WrapPanel><Button Content="Prispôsobiť model" Click="FitModel"/><Button Content="Pohľad zhora" Click="TopModel"/><Button Content="Položiť na podložku Z=0" Click="PlaceOnBed"/></WrapPanel>
      </StackPanel>
-     <TextBlock Grid.Row="1" x:Name="NonplanarSummary" Text="Vstupný model sa zobrazí pred výpočtom aj bez referencie Bambu. Po výpočte sa výsledné dráhy otvoria v prehrávači. Nepodopreté pohyby a kolízie blokujú export." TextWrapping="Wrap" Margin="4,6" MaxHeight="125"/>
+     <TextBlock Grid.Row="1" x:Name="NonplanarSummary" Text="Vstupný model sa zobrazí pred výpočtom aj bez referencie Bambu. Po výpočte sa výsledné dráhy otvoria v prehrávači. Nepodopreté pohyby a kolízie blokujú export." TextWrapping="Wrap" Margin="4,6" MaxHeight="220"/>
      <GroupBox Grid.Row="2" Header="Načítaný STL • ľavé tlačidlo otáča / koliesko približuje"><Grid>
       <Viewport3D x:Name="NonplanarViewport" ClipToBounds="True" MouseDown="ModelMouseDown" MouseMove="ModelMouseMove" MouseWheel="ModelMouseWheel" MouseUp="ModelMouseUp" SizeChanged="ModelViewportSizeChanged">
        <Viewport3D.Camera><PerspectiveCamera Position="180,160,160" LookDirection="-180,-160,-160" UpDirection="0,0,1" FieldOfView="50"/></Viewport3D.Camera>
@@ -111,7 +111,8 @@
      <GroupBox Header="STL model"><StackPanel><Button x:Name="OpenStlButton" Content="Otvoriť STL" Click="OpenStl"/><TextBlock x:Name="ModelName" Text="Žiadny model" TextWrapping="Wrap"/><TextBlock x:Name="ModelInfo" Text="Import STL (ASCII / binary)." TextWrapping="Wrap"/></StackPanel></GroupBox>
      <GroupBox Header="Porovnanie šiestich polôh"><StackPanel>
       <TextBlock x:Name="ProtectedLabel" Text="Shift + klik na rovinnú plochu" TextWrapping="Wrap"/>
-      <Button Content="Porovnať previsy od 45°" Click="CompareOrientation"/>
+      <CheckBox x:Name="CompareCavities" Content="Zahrnúť riziko uzavretých dutín (pomalšie)" Foreground="{DynamicResource TextFg}" Margin="4" IsChecked="True"/>
+      <Button Content="Porovnať 6 orientácií" Click="CompareOrientation"/>
       <ListBox x:Name="Orientations" MaxHeight="185" ScrollViewer.HorizontalScrollBarVisibility="Disabled"><ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Summary}" Foreground="Black" TextWrapping="Wrap"/></DataTemplate></ListBox.ItemTemplate></ListBox>
       <TextBlock Text="Plochy v mm² podľa orientácie stien STL. Previs zahŕňa aj možné mosty. Pre hmotnosť podpier diel naslicuj." TextWrapping="Wrap"/>
       <Button Content="Použiť vybranú polohu" Click="ApplyOrientation"/>

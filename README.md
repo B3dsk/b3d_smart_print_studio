@@ -15,11 +15,18 @@ Spusť `SPUSTI_B3D_DEV.cmd`. Spúšťač vyberie úspešne zostavený DEV balík
 
 Softvérová skúška s OrcaSlicerom 2.5.4 používa uzavretý diel s priechodným otvorom. Overuje naslicovanie, extrúzie, identitu stroja a zhodu G-kódu podložky v balíku s textovým exportom. Overené kombinácie (0,4 mm tryska, predvolený proces a filament): Bambu Lab P1S, H2S, Prusa CORE One, Creality Ender-3 V3 KE, Qidi X-Plus 3 a Voron 2.4 350. Skúška prebehla cez B3D CLI bridge s Linux verziou Orca 2.5.4. Katalóg načítal 1 201 konfigurácií strojov a trysiek. Prítomnosť profilu v katalógu sama nepotvrdzuje naslicovanie ani fyzickú tlač.
 
-## Porovnanie polohy a nonplanárny režim
+## Vlastné jadro B3D Slicer (DEV)
 
-Model Studio porovná šesť základných polôh podľa geometrickej plochy previsov a kontaktu s podložkou. Pomocou Shift + klik označíš rovinu, ktorej previs chceš obmedziť. Výber zahŕňa rovnako orientované koplanárne trojuholníky. Výsledky sú v mm². Hmotnosť skutočných podpier a ich vyberateľnosť vyžadujú ďalšie overenie.
+1. Otvor STL, polož model na Z=0 a vyber kartu **B3D Slicer • vlastné jadro**.
+2. Vyber **Rovinné vrstvy**, **Nonplanar • konformálne horné povrchy** alebo **Nonplanar • redukcia podpier**. Výpočet STL → rezy → kompenzované steny a výplň → 3D pohyby → G-code prebieha v B3D, s knižnicou Clipper2 na polygóny. Orca sa pri tomto výpočte nespúšťa.
+3. Nastav a over údaje stroja, materiálu a rozmery hotendu. Stlač **Naslicovať vlastným jadrom B3D**. Prehrávač má posuvník vrstiev a pohybov podľa skutočného G-code. Export je dostupný iba po prechode implementovanými kontrolami.
+4. Vývojový export: generický 3-osový Marlin s ručne zadanými parametrami a podpora referenčnej podložky Bambu P1S/H2S. Plná výplň, jeden materiál, uzavretá sieť do 100 000 trojuholníkov (väčšie modely najprv zredukuj). Riedka výplň a nepodopreté dráhy blokujú export. Katalóg profilov Orca sa na natívny export automaticky neprenáša.
 
-Karta **Nonplanar • redukcia podpier** zdieľa aktuálny model s Model Studiom. Obsahuje experimentálny výpočet zakrivených dráh, kontrolu obálky hlavy a prehrávač pohybov. Samostatný nonplanárny export má vlastné obmedzenia pre generický Marlin a referenčné podložky Bambu P1S/H2S. Rozsah bežných profilov Orca sa na tento export neprenáša.
+### B3D Support Access – uzavreté dutiny a orientácia
+
+Model Studio porovná šesť základných polôh. Shift + klik označí koplanárny povrch a jeho previs dostane prioritu. Voliteľná analýza dutín vytvorí rezy po 0,5 mm a vzorkovanú mriežku XY (od 1 mm); spojitosť vzduchu určuje 3D flood-fill zo všetkých vonkajších hraníc. Označí oblasti previsov nad uzavretým vzduchom aj nad vzduchom spojeným s exteriérom. Poradie berie do úvahy kontakt s podložkou, chránenú plochu, riziko uzavretých dutín a celkový previs.
+
+Natívne slicovanie počíta analýzu z rovinných rezov vstupného modelu pri zvolenej vrstve a mriežke XY od 0,5 mm; rozlíšenie sa automaticky zväčší pri veľkých modeloch, výsledok uvádza skutočný krok. Exportovaný JSON report obsahuje odhad uzavretého objemu dutín a rizikové plochy po vrstvách. Sú to vzorkované geometrické odhady, nie objem podpier ani dôkaz ich vyberateľnosti. Malé otvory môžu uniknúť rozlíšeniu. Automatické generovanie podpier, plánovanie ich vyberania a fyzické overenie tlače zostávajú vo vývoji.
 
 ## Zostavenie
 

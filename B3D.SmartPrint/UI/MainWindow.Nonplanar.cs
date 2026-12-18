@@ -84,12 +84,12 @@ public partial class MainWindow
         try
         {
             var settings=new B3DNonplanarSettings(LayerHeightMm:N(NpLayer),LineWidthMm:N(NpWidth),
-                MaximumOffsetMm:N(NpOffset),TransitionHeightMm:N(NpTransition),MaximumSlopeDegrees:N(NpSlope),
+                MaximumOffsetMm:NpObjective.SelectedIndex==0?0:N(NpOffset),TransitionHeightMm:N(NpTransition),MaximumSlopeDegrees:N(NpSlope),
                 FilamentDiameterMm:N(NpFilament),PrintSpeedMmPerSecond:N(NpFeed),MaxFlowMm3PerSecond:N(NpFlow),
                 MaximumZSpeedMmPerSecond:N(NpZSpeed),GridSize:9,NozzleTipRadiusMm:N(NpTipRadius),
                 NozzleBodyRadiusMm:N(NpBodyRadius),NozzleBodyStartHeightMm:N(NpBodyStart),
                 NozzleBodyTopHeightMm:N(NpBodyTop),NozzleDimensionsVerified:NpMeasured.IsChecked==true,
-                ConformalTop:NpObjective.SelectedIndex==0,SolidInfill:NpSolidPrint.IsChecked==true);
+                ConformalTop:NpObjective.SelectedIndex==1,SolidInfill:NpSolidPrint.IsChecked==true);
             settings.Validate();
             var printProfile=new B3DPrintProfile(BedX:N(PrintBedX),BedY:N(PrintBedY),MaxZ:N(PrintMaxZ),
                 OffsetX:N(PrintOffsetX),OffsetY:N(PrintOffsetY),NozzleTemperature:N(PrintNozzleTemp),BedTemperature:N(PrintBedTemp),
@@ -114,7 +114,7 @@ public partial class MainWindow
             IProgress<string> progress=new Progress<string>(message=>
             {
                 if(finished||nativeWindowClosed)return;
-                NonplanarStage.Text=message;Status.Text="Nonplanar: "+message;
+                NonplanarStage.Text=message;Status.Text="B3D Slicer: "+message;
             });
             var calculation=await Task.Run(()=>
             {
@@ -128,22 +128,23 @@ public partial class MainWindow
             cts.Token.ThrowIfCancellationRequested();finished=true;
             if(nativeWindowClosed)return;
             latestNonplanar=result;latestPrintJob=printJob;NonplanarReportButton.IsEnabled=true;
-            NonplanarSummary.Text=$"{source.Name}\n{result.LayerCount} vrstiev • {result.Paths.Count:N0} zakrivených dráh\n"+
+            NonplanarSummary.Text=$"{source.Name}\n{result.LayerCount} vrstiev • {result.Paths.Count:N0} dráh • {(result.Field.MaximumOffsetMm==0?"rovinné":"nonplanárne")} vrstvy\n"+
                 $"Max. deformácia {result.Field.MaximumOffsetMm:0.###} mm • sieť po zjemnení {result.WarpedTriangleCount:N0} trojuholníkov\n"+
                 $"Konzervatívny rozsah hrúbky {result.MinimumLayerMm:0.###}–{result.MaximumLayerMm:0.###} mm\n\n"+
                 $"Rovinné vrstvy: súčet rizikových plôch {result.PlanarRisk.UnsupportedAreaSumMm2:0.##} mm², {result.PlanarRisk.FlaggedLayers} rizikových vrstiev.\n"+
                 $"Deformačný priestor: {result.DeformedRisk.UnsupportedAreaSumMm2:0.##} mm², {result.DeformedRisk.FlaggedLayers} rizikových vrstiev.\n"+
                 "Geometrické skóre nie je objem podpier.\n"+
+                (result.SupportAccess is {Available:true} access?$"Dutiny: {access.EnclosedVoidVolumeMm3:0.##} mm³ • riziková plocha nad uzavretým vzduchom {access.EnclosedRiskMm2:0.##} mm² • nad vonkajším vzduchom {access.AccessibleRiskMm2:0.##} mm² (mriežka {access.CellSizeMm:0.##} mm).\n":"Analýza dutín nedostupná.\n")+
                 $"Pohyby {printJob.Moves.Count:N0} • export: {(printJob.ExportAllowed?"povolený pre zadaný profil":"odmietnutý – pozri problémy")}";
-            NonplanarIssues.Text=string.Join("\n\n",printJob.Issues.Select(i=>(i.Blocking?"BLOKUJE EXPORT":"INFO")+" • "+i.Code+"\n"+i.Message));
-            NonplanarStage.Text="Výpočet dokončený";Status.Text="Nonplanar: výpočet a porovnanie dokončené.";
+            NonplanarIssues.Text=(result.SupportAccess?.Note??"")+"\n\n"+string.Join("\n\n",printJob.Issues.Select(i=>(i.Blocking?"BLOKUJE EXPORT":"INFO")+" • "+i.Code+"\n"+i.Message));
+            NonplanarStage.Text="Výpočet dokončený";Status.Text="B3D Slicer: výpočet a porovnanie dokončené.";
             new B3DNonplanarPreviewWindow(printJob,carrier){Owner=this}.Show();
         }
         catch(OperationCanceledException){NonplanarStage.Text="Výpočet zrušený.";}
         catch(Exception ex)
         {
             NonplanarStage.Text="Výpočet odmietnutý.";NonplanarIssues.Text=ex.Message;
-            Status.Text="Nonplanar: výpočet odmietnutý – podrobnosti v karte.";
+            Status.Text="B3D Slicer: výpočet odmietnutý – podrobnosti v karte.";
         }
         finally
         {

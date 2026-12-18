@@ -93,7 +93,7 @@ public sealed class B3DNonplanarPreviewWindow : Window
     }
     void Export()
     {
-        var dialog=new Microsoft.Win32.SaveFileDialog{Filter=carrier?.ArchivePath is not null?"Bambu sliced plate|*.gcode.3mf|G-code|*.gcode":"G-code|*.gcode",FileName=carrier?.ArchivePath is not null?"B3D_Nonplanar_"+carrier.Printer+".gcode.3mf":"B3D_Nonplanar.gcode",OverwritePrompt=true};
+        var dialog=new Microsoft.Win32.SaveFileDialog{Filter=carrier?.ArchivePath is not null?"Bambu sliced plate|*.gcode.3mf|G-code|*.gcode":"G-code|*.gcode",FileName=carrier?.ArchivePath is not null?"B3D_Native_"+carrier.Printer+".gcode.3mf":"B3D_Native.gcode",OverwritePrompt=true};
         if(dialog.ShowDialog()!=true)return;
         try{if(dialog.FileName.EndsWith(".3mf",StringComparison.OrdinalIgnoreCase)&&carrier is not null)carrier.ExportPackage(job,dialog.FileName,File.Exists(dialog.FileName));
             else job.Export(dialog.FileName,File.Exists(dialog.FileName));MessageBox.Show("G-code bol uložený. Profil: "+job.Profile.Name);}

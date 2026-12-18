@@ -160,7 +160,7 @@ public static class B3DGcodeCodec
     static string F(double n,string format="0.#####")=>n.ToString(format,Inv);
     public static (string Code,IReadOnlyList<B3DPrintMove> Moves) Encode(IReadOnlyList<B3DPrintMove> moves,B3DPrintProfile profile,string hash)
     {
-        var lines=new List<string>{"; B3D nonplanar 3-axis / "+profile.Name,"; INPUT_SHA256="+hash,
+        var lines=new List<string>{"; B3D Native 3-axis DEV / "+profile.Name,"; INPUT_SHA256="+hash,
             "; Profile validation is geometric, not physical printer certification.","G21","G90","M83","G28",
             "M140 S"+F(profile.BedTemperature),"M104 S"+F(profile.NozzleTemperature),
             "M190 S"+F(profile.BedTemperature),"M109 S"+F(profile.NozzleTemperature),"M107","G92 E0"};

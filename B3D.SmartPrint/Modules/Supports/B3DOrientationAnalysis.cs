@@ -3,16 +3,16 @@ using B3D.SmartPrint.Core;
 
 namespace B3D.SmartPrint.Modules.Supports;
 
-public sealed record OrientationChoice(Vector3 Rotation, string Label, double BedArea, double OverhangArea, double ProtectedArea)
+public sealed record OrientationChoice(Vector3 Rotation, string Label, double BedArea, double OverhangArea, double ProtectedArea, B3DSupportAccessResult? SupportAccess=null)
 {
-    public string Summary => $"{Label}   •   previs {OverhangArea:F1}   •   podložka {BedArea:F1}   •   označená plocha v previse {ProtectedArea:F1} mm²";
+    public string Summary => $"{Label}   •   previs {OverhangArea:F1}   •   podložka {BedArea:F1}   •   označená plocha v previse {ProtectedArea:F1} mm²"+(SupportAccess is {Available:true} a?$"\nUzavreté dutiny {a.EnclosedVoidVolumeMm3:F1} mm³ • riziko v dutinách {a.EnclosedRiskMm2:F1} mm²":SupportAccess is null?"":"\n"+SupportAccess.Note);
 }
 
 public static class B3DOrientationAnalysis
 {
     // Six cardinal build directions. Facet areas are geometric estimates, independent of tessellation density.
     // The protected region includes coplanar faces with the same outward normal.
-    public static IReadOnlyList<OrientationChoice> Compare(StlModel mesh, Triangle? selected, CancellationToken token = default)
+    public static IReadOnlyList<OrientationChoice> Compare(StlModel mesh, Triangle? selected, CancellationToken token = default, bool includeSupportAccess=false)
     {
         var (min, max) = mesh.Bounds();
         var directions = new (Vector3 Up, Vector3 Rotation, string Label, float Floor)[] {
@@ -26,6 +26,19 @@ public static class B3DOrientationAnalysis
         Vector3 Normal(Triangle t) => Vector3.Cross(t.B-t.A, t.C-t.A);
         Vector3 planeNormal = selected is Triangle pick ? Vector3.Normalize(Normal(pick)) : Vector3.Zero;
         var results = new List<OrientationChoice>();
+        B3DSupportAccessResult? unavailable=null;
+        if(includeSupportAccess)
+        {
+            token.ThrowIfCancellationRequested();
+            if(mesh.Count>100_000)
+                unavailable=new(false,0,0,Array.Empty<B3DSupportAccessLayer>(),"Zredukuj sieť pod 100 000 trojuholníkov.");
+            else
+            {
+                var topology=B3DMeshAnalysis.Analyze(mesh);
+                if(!topology.IsWatertight||topology.InconsistentWindingEdges>0||topology.DegenerateTriangles>0)
+                    unavailable=new(false,0,0,Array.Empty<B3DSupportAccessLayer>(),"Analýza dutín vyžaduje uzavretú a orientovanú sieť.");
+            }
+        }
         foreach (var direction in directions)
         {
             double bed = 0, overhang = 0, protectedArea = 0;
@@ -47,9 +60,17 @@ public static class B3DOrientationAnalysis
                     new[] { t.A, t.B, t.C }.All(p => Math.Abs(Vector3.Dot(p - plane.A, planeNormal)) <= 0.01))
                     protectedArea += area;
             }
-            results.Add(new(direction.Rotation, direction.Label, bed, overhang, protectedArea));
+            B3DSupportAccessResult? access=unavailable;
+            if(includeSupportAccess&&unavailable is null)
+            {
+                var oriented=mesh.Transform(Vector3.Zero,direction.Rotation,1).OnBed();
+                var stack=B3DSliceEngine.Slice(oriented,0.5,5000,token);
+                access=B3DSupportAccess.Analyze(stack,requestedCellMm:1,token:token);
+            }
+            results.Add(new(direction.Rotation, direction.Label, bed, overhang, protectedArea,access));
         }
         return results.OrderByDescending(c => c.BedArea > 0).ThenBy(c => c.ProtectedArea)
+            .ThenBy(c => includeSupportAccess?(c.SupportAccess is {Available:true} a?a.EnclosedRiskMm2:double.PositiveInfinity):0)
             .ThenBy(c => c.OverhangArea).ThenByDescending(c => c.BedArea).ToArray();
     }
 }

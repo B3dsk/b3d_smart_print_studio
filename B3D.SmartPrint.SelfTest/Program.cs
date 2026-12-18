@@ -283,6 +283,7 @@ PolygonRegression.Run(Check);
 MotionRegression.Run(Check);
 NonplanarRegression.Run(Check,cube);
 PrintRegression.Run(Check,cube);
+SupportAccessRegression.Run(Check,cube);
 BambuRegression.Run(Check);
 PreviewMeshRegression.Run(Check);
 MeshReductionRegression.Run(Check);

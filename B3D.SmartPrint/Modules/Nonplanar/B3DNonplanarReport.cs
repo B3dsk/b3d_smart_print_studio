@@ -30,7 +30,7 @@ public static class B3DNonplanarReport
         PointCount=result.Paths.Sum(p=>p.Points.Count),result.MinimumLayerMm,result.MaximumLayerMm,
         Deformation=new{result.Field.MaximumOffsetMm,result.Field.GradientBound,result.Field.MinimumJacobian,
             result.Field.CountX,result.Field.CountY,result.Field.TransitionMm},
-        PlanarGeometricProxy=result.PlanarRisk,DeformedGeometricProxy=result.DeformedRisk,
+        SupportAccess=result.SupportAccess,PlanarGeometricProxy=result.PlanarRisk,DeformedGeometricProxy=result.DeformedRisk,
         MetricCaveat="Area sum in different slicing spaces; not support volume, savings, or proof of printability.",
         result.Issues,result.ManufacturingReady,result.SupportEliminationVerified
     },new JsonSerializerOptions {WriteIndented=true});

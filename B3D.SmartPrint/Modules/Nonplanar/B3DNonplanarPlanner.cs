@@ -7,6 +7,7 @@ using System.Threading;
 using B3D.SmartPrint.Core;
 using B3D.SmartPrint.Modules.NativeSlicer;
 using Clipper2Lib;
+using B3D.SmartPrint.Modules.Supports;
 
 namespace B3D.SmartPrint.Modules.Nonplanar;
 
@@ -49,7 +50,7 @@ public sealed record B3DNonplanarResult(IReadOnlyList<B3DNonplanarPath> Paths,B3
     B3DOverhangMetric PlanarRisk,B3DOverhangMetric DeformedRisk,IReadOnlyList<B3DNonplanarIssue> Issues,
     int WarpedTriangleCount,int LayerCount,double MinimumLayerMm,double MaximumLayerMm,
     bool ManufacturingReady=false,bool SupportEliminationVerified=false,
-    B3DNonplanarSettings? Settings=null,string? InputMeshSha256=null,string? InputName=null);
+    B3DNonplanarSettings? Settings=null,string? InputMeshSha256=null,string? InputName=null,B3DSupportAccessResult? SupportAccess=null);
 
 public static class B3DNonplanarPlanner
 {
@@ -95,9 +96,11 @@ public static class B3DNonplanarPlanner
         settings.Validate();var (min,max)=model.Bounds();
         if(!float.IsFinite(min.X)||!float.IsFinite(max.Z)||min.Z< -1e-6||min.Z>0.001||max.X-min.X<0.001||max.Y-min.Y<0.001)
             throw new InvalidDataException("Place a finite, non-flat model on Z=0 before nonplanar planning.");
-        var index=new BottomIndex(model,token);int n=settings.GridSize;
+        int n=settings.GridSize;
         double sx=(max.X-min.X)/(n-1),sy=(max.Y-min.Y)/(n-1);
         var values=new double[n,n];
+        if(settings.MaximumOffsetMm==0)return new(min.X,min.Y,sx,sy,settings.TransitionHeightMm,values);
+        var index=new BottomIndex(model,token);
         for(int x=0;x<n;x++)for(int y=0;y<n;y++)
         {
             token.ThrowIfCancellationRequested();var bottom=index.Bottom(min.X+x*sx,min.Y+y*sy,settings.ConformalTop);
@@ -164,24 +167,26 @@ public static class B3DNonplanarPlanner
         progress?.Report("Výpočet deformačného poľa");
         var field=BuildField(model,settings,token);
         progress?.Report("Zjemnenie a premapovanie siete");
-        var flattened=field.FlattenMesh(model,cancellation:token);
+        var flattened=field.MaximumOffsetMm==0?model:field.FlattenMesh(model,cancellation:token);
         progress?.Report("Porovnávacie rovinné rezy");
         var original=B3DSliceEngine.Slice(model,settings.LayerHeightMm,5000,token);
         var before=MeasureOverhang(original,settings.OverhangDegrees,token);
+        progress?.Report("Mapovanie uzavretých dutín a dostupnosti podpier");
+        var access=B3DSupportAccess.Analyze(original,settings.OverhangDegrees,token:token);
         progress?.Report("Rezy v deformačnom priestore");
         var (warpedMin,warpedMax)=flattened.Bounds();
         double warpedHeight=(double)warpedMax.Z-warpedMin.Z;
         int layerCount=Math.Max(1,(int)Math.Ceiling(warpedHeight/settings.LayerHeightMm-1e-6));
         // Distribute the residual through the stack instead of emitting an arbitrarily thin final layer.
         double effectiveHeight=warpedHeight/layerCount;
-        var layers=B3DSliceEngine.Slice(flattened,effectiveHeight,5000,token);
+        var layers=field.MaximumOffsetMm==0&&Math.Abs(original.Height-effectiveHeight)<1e-8?original:B3DSliceEngine.Slice(flattened,effectiveHeight,5000,token);
         var after=MeasureOverhang(layers,settings.OverhangDegrees,token);
         var planar=B3DLayerPathPlanner.Plan(layers,new(settings.LineWidthMm,2,3,3,
             settings.SolidInfill?settings.LineWidthMm:settings.LineWidthMm*6,settings.LineWidthMm,45,true,settings.SolidInfill?settings.LineWidthMm*0.5:0),token);
         var issues=new List<B3DNonplanarIssue>();var codes=new HashSet<string>();
         void Issue(string code,string message,bool blocking=true)
         {if(codes.Add(code))issues.Add(new(code,message,blocking));}
-        if(field.MaximumOffsetMm<1e-5)Issue("NO_DEFORMATION","Model nevytvoril nenulové pole. Výsledok ostáva rovinný; redukcia podpier sa nepreukázala.",false);
+        if(field.MaximumOffsetMm<1e-5)Issue("NO_DEFORMATION",settings.MaximumOffsetMm==0?"Zvolený rovinný režim B3D.":"Model nevytvoril nenulové pole. Výsledok ostáva rovinný; redukcia podpier sa nepreukázala.",false);
         if(before.IncompleteLayers>0||after.IncompleteLayers>0)Issue("OPEN_SLICES","Nejednoznačné rezy; skóre previsov je neúplné.");
         if(planar.Warnings.Any(w=>w.Contains("skipped")||w.Contains("collapse")||w.Contains("no internal")))
             Issue("INCOMPLETE_PATHS","Niektoré vrstvy alebo tenké oblasti nemajú kompletné dráhy.");
@@ -204,7 +209,8 @@ public static class B3DNonplanarPlanner
             {
                 var a=path.Points[edge-1];var b=path.Points[edge];
                 double xyLength=Math.Sqrt(Math.Pow(b.X-a.X,2)+Math.Pow(b.Y-a.Y,2));
-                double step=Math.Min(settings.SegmentLengthMm,Math.Min(field.StepX,field.StepY)*0.25);
+                double step=field.MaximumOffsetMm==0?xyLength:Math.Min(settings.SegmentLengthMm,Math.Min(field.StepX,field.StepY)*0.25);
+                step=Math.Max(step,1e-9);
                 int steps=checked(Math.Max(1,(int)Math.Ceiling(xyLength/step)));
                 for(int i=edge==1?0:1;i<=steps;i++)
                 {
@@ -248,6 +254,6 @@ public static class B3DNonplanarPlanner
         progress?.Report("Nonplanárny výpočet dokončený");
         return new(output,field,before,after,issues,flattened.Count,layers.Layers.Count,
             double.IsFinite(minLayer)?minLayer:0,maxLayer,false,false,settings,
-            B3DNonplanarReport.Fingerprint(model),model.Name);
+            B3DNonplanarReport.Fingerprint(model),model.Name,access);
     }
 }

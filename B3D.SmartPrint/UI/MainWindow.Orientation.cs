@@ -42,12 +42,15 @@ public partial class MainWindow
         comparison = source;
         var mesh = activeModel;
         var plane = protectedFacet;
+        bool cavities=CompareCavities.IsChecked==true;
+        Status.Text="Porovnávam orientácie a dutiny...";
         try
         {
-            var choices = await Task.Run(() => B3DOrientationAnalysis.Compare(mesh, plane, source.Token));
+            var choices = await Task.Run(() => B3DOrientationAnalysis.Compare(mesh, plane, source.Token,cavities));
             source.Token.ThrowIfCancellationRequested();
             Orientations.ItemsSource = choices;
             Orientations.SelectedIndex = 0;
+            Status.Text="Porovnanie orientácií dokončené.";
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { MessageBox.Show(ex.Message, "Orientácia"); }
