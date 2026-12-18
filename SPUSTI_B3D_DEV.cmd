@@ -62,9 +62,15 @@ try {
     $stream=[IO.File]::Create($zip)
     try {$p.StandardOutput.BaseStream.CopyTo($stream)} finally {$stream.Dispose()}
     $p.WaitForExit()
-    if($p.ExitCode -ne 0 -or ('sha256:'+(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash) -ne $found.digest){throw 'Kontrola SHA256 zlyhala.'}
+    if($p.ExitCode -ne 0){throw 'Stiahnutie balika zlyhalo.'}
+    $sha=[Security.Cryptography.SHA256]::Create()
+    $read=[IO.File]::OpenRead($zip)
+    try {$digest='sha256:'+([BitConverter]::ToString($sha.ComputeHash($read))).Replace('-','').ToLowerInvariant()}
+    finally {$read.Dispose();$sha.Dispose()}
+    if($digest -ne $found.digest){throw 'Kontrola SHA256 zlyhala.'}
     $folder=Join-Path $tmp 'app'
-    Expand-Archive -LiteralPath $zip -DestinationPath $folder
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::ExtractToDirectory($zip,$folder)
     $dest=Join-Path $root "$id"
     if(!(Test-Path -LiteralPath $dest)){[IO.Directory]::Move($folder,$dest)}
     Launch $dest
