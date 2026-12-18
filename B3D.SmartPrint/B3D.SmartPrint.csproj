@@ -7,12 +7,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>B3D.SmartPrint</AssemblyName>
     <RootNamespace>B3D.SmartPrint</RootNamespace>
+    <DefineConstants Condition="'$(WorkspaceTest)' == 'true'">$(DefineConstants);WORKSPACE_TEST</DefineConstants>
     <Product>B3D SmartPrint Studio — VO VÝVOJI</Product>
-    <Description>Nedokončený a nefunkčný vývojový prototyp. Nie je určený na prípravu výrobnej tlače.</Description>
+    <Description>Vývojová verzia FDM slicera. Bez overenia na fyzickej tlačiarni.</Description>
   </PropertyGroup>
   <ItemGroup>
     <Content Include="Resources\Languages\*.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Resources\Profiles\*.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="External\Licenses\*.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup><PackageReference Include="Clipper2" Version="2.0.0" /></ItemGroup>
 </Project>

@@ -1,4 +1,4 @@
-name: DEV - Windows build and self-test (incomplete prototype)
+name: Windows slicer DEV
 
 on:
   push:
@@ -7,36 +7,60 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-test:
     runs-on: windows-latest
     timeout-minutes: 20
-
     steps:
-      - name: Development status
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+      - name: Restore solution
+        run: dotnet restore B3D.SmartPrint.sln
+      - name: Build solution with Windows workspace tests
+        run: dotnet build B3D.SmartPrint.sln -c Release --no-restore -p:WorkspaceTest=true
+      - name: Run regression suite
+        run: dotnet run --project B3D.SmartPrint.SelfTest -c Release --no-build
+      - name: Exercise model import, preview, export and replay in WPF
         shell: pwsh
         run: |
-          '## VO VÝVOJI — NEFUNKČNÝ A NEDOKONČENÝ PROTOTYP' >> $env:GITHUB_STEP_SUMMARY
-          'Build a self-testy overujú iba technické kontroly, nie funkčný tlačový postup.' >> $env:GITHUB_STEP_SUMMARY
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v4
+          $model = (Resolve-Path Examples/03_Square_Tube_Hole.stl).Path
+          $folder = (New-Item -ItemType Directory -Path "workspace-test").FullName
+          $receipt = Join-Path $folder 'result.txt'
+          $app = Start-Process ./B3D.SmartPrint/bin/Release/net8.0-windows/B3D.SmartPrint.exe -ArgumentList @('--workspace-smoke', ('"'+$model+'"'), ('"'+$folder+'"')) -PassThru
+          if (!$app.WaitForExit(180000)) { $app.Kill(); throw 'Workspace test timed out' }
+          if (Test-Path $receipt) { Get-Content $receipt }
+          if ($app.ExitCode -ne 0 -or !(Test-Path $receipt) -or !(Get-Content $receipt -Raw).StartsWith('PASS:')) { throw 'Workspace test failed' }
+      - name: Keep workspace test screenshots
+        uses: actions/upload-artifact@v4
+        if: always()
         with:
-          dotnet-version: '9.0.x'
-
-      - name: SDK info
-        run: dotnet --info
-
-      - name: Restore solution
-        run: dotnet restore B3D.SmartPrint.sln --force
-
-      - name: Build solution
-        run: dotnet build B3D.SmartPrint.sln -c Release --no-restore
-
-      - name: Run self-test
-        run: dotnet run --project B3D.SmartPrint.SelfTest/B3D.SmartPrint.SelfTest.csproj -c Release --no-restore
+          name: workspace-test
+          path: |
+            workspace-test/*.png
+            workspace-test/result.txt
+          retention-days: 7
+      - name: Publish standalone Windows executable
+        run: dotnet publish B3D.SmartPrint/B3D.SmartPrint.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -p:IncludeNativeLibrariesForSelfExtract=true -p:InformationalVersion=1.7.${{ github.run_number }}.${{ github.run_attempt }} -o publish-win-x64
+      - name: Test release EXE and launcher with simulated downloads and offline cache
+        run: ./tools/Test-Launcher.ps1 -Executable ./publish-win-x64/B3D.SmartPrint.exe
+      - name: Preserve tested binaries
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            publish-win-x64/B3D.SmartPrint.exe
+            START_B3D.bat
 
   publish-dev:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -48,21 +72,26 @@ jobs:
       group: publish-dev
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/download-artifact@v4
         with:
-          dotnet-version: '9.0.x'
-      - name: Publish standalone Windows executable
-        run: dotnet publish B3D.SmartPrint/B3D.SmartPrint.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish-win-x64
+          name: windows-release
       - name: Publish development release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
+          $latest = gh api "repos/$env:GH_REPO/commits/main" --jq .sha
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($latest -ne $env:GITHUB_SHA) { Write-Host "Newer main build pending"; exit 0 }
+          $version = "1.7.$env:GITHUB_RUN_NUMBER.$env:GITHUB_RUN_ATTEMPT"
+          $title = "B3D SmartPrint Studio DEV $version"
+          $notes = "Stiahni START_B3D.bat pre Windows x64. V aplikácii vyber Ukážka a Rozrezať na vrstvy. Experimentálny export bez fyzického overenia tlače. Zdrojový commit $env:GITHUB_SHA"
           gh release view dev *> $null
           if ($LASTEXITCODE -ne 0) {
-            gh release create dev --target "$env:GITHUB_SHA" --title 'Development build' --notes 'Automaticky zostaveny vyvojovy prototyp. Nie je urceny na vyrobnu tlac.' --prerelease
+            gh release create dev --target "$env:GITHUB_SHA" --title $title --notes $notes --prerelease
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
           gh release upload dev publish-win-x64/B3D.SmartPrint.exe START_B3D.bat --clobber
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh release edit dev --title $title --notes $notes --prerelease

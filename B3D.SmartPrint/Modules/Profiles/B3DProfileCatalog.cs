@@ -15,6 +15,7 @@ public sealed class B3DProfile
     public required string Vendor { get; init; }
     public required string SourcePath { get; init; }
     public required string SourceProject { get; init; }
+    public string? CatalogRoot { get; init; }
     public required IReadOnlyDictionary<string, JsonElement> Fields { get; init; }
     public string Parent => FieldText("inherits");
     public bool Selectable => !Fields.TryGetValue("instantiation", out var v) || !string.Equals(Scalar(v), "false", StringComparison.OrdinalIgnoreCase);
@@ -45,6 +46,7 @@ public sealed class B3DProfileCatalog
     public List<B3DProfile> Entries { get; } = new();
     readonly Dictionary<string,int> indices = new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<string,List<B3DProfile>> byName=new(StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<B3DProfile,IReadOnlyList<string>> compatiblePrinters=new();
     public List<B3DProfileIssue> Issues { get; } = new();
     public int Count(ProfileKind type) => Entries.Count(p=>p.Kind==type);
     public IEnumerable<B3DProfile> Selectable(ProfileKind type) => Entries.Where(x=>x.Kind==type && x.Selectable)
@@ -54,7 +56,9 @@ public sealed class B3DProfileCatalog
         if (!Directory.Exists(directory)) throw new DirectoryNotFoundException(directory);
         if (maxFiles < 1 || maxFiles > 100000) throw new ArgumentOutOfRangeException(nameof(maxFiles));
         var root=Path.GetFullPath(directory);int found=0;
-        foreach (var path in Directory.EnumerateFiles(root, "*.json", SearchOption.AllDirectories))
+        var options=new EnumerationOptions { RecurseSubdirectories=true, AttributesToSkip=FileAttributes.ReparsePoint,
+            MaxRecursionDepth=20,IgnoreInaccessible=true };
+        foreach (var path in Directory.EnumerateFiles(root, "*.json", options))
         {
             if (++found>maxFiles) {Issues.Add(new("Import zastavený: prekročený limit počtu súborov.",root));break;}
             try
@@ -72,7 +76,7 @@ public sealed class B3DProfileCatalog
                 var vendor=subdir>0 ? parts[subdir-1] : parts.Length>1 ? parts[0] : "Local";
                 var fields=new Dictionary<string,JsonElement>(StringComparer.OrdinalIgnoreCase);
                 foreach(var property in obj.EnumerateObject()) fields[property.Name]=property.Value.Clone();
-                Add(new B3DProfile {Kind=kind,Name=name!,Vendor=vendor,SourcePath=Path.GetFullPath(path),SourceProject="Orca-compatible JSON",Fields=fields});
+                Add(new B3DProfile {Kind=kind,Name=name!,Vendor=vendor,SourcePath=Path.GetFullPath(path),CatalogRoot=root,SourceProject="Orca-compatible JSON",Fields=fields});
             }
             catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
             {Issues.Add(new("Chybný alebo neprístupný JSON: "+ex.Message,path));}
@@ -80,6 +84,7 @@ public sealed class B3DProfileCatalog
     }
     public void Add(B3DProfile profile)
     {
+        compatiblePrinters.Clear();
         var key=profile.Kind+"|"+profile.SourcePath;
         if (indices.TryGetValue(key,out var index))
         {
@@ -97,19 +102,37 @@ public sealed class B3DProfileCatalog
     public B3DProfileResolution Resolve(B3DProfile profile)
     {
         var issues=new List<B3DProfileIssue>();var seen=new HashSet<B3DProfile>();
+        var remaining=512;
         Dictionary<string,JsonElement> Flatten(B3DProfile item)
         {
+            if(seen.Count>=64 || --remaining<0)
+            {
+                issues.Add(new("Príliš zložité dedenie profilov.",item.SourcePath));
+                return new(StringComparer.OrdinalIgnoreCase);
+            }
             if (!seen.Add(item)) {issues.Add(new("Cyklické dedenie profilov.",item.SourcePath));return new(StringComparer.OrdinalIgnoreCase);}
             var result=new Dictionary<string,JsonElement>(StringComparer.OrdinalIgnoreCase);
-            if (!string.IsNullOrWhiteSpace(item.Parent))
+            void Merge(string name)
             {
-                var parents=byName.TryGetValue(item.Kind+"|"+item.Parent,out var named)?named.ToList():new List<B3DProfile>();
+                var parents=byName.TryGetValue(item.Kind+"|"+name,out var named)?named.ToList():new List<B3DProfile>();
+                // Multiple local installations often contain identical vendor preset names.
+                var sameSource=parents.Where(p=>string.Equals(p.CatalogRoot,item.CatalogRoot,StringComparison.OrdinalIgnoreCase)).ToList();
+                if(sameSource.Count>0)parents=sameSource;
                 var local=parents.Where(p=>p.Vendor.Equals(item.Vendor,StringComparison.OrdinalIgnoreCase)).ToList();
-                if (local.Count==1) parents=local;
-                else if (local.Count==0 && item.Kind==ProfileKind.Filament)
+                var siblings=local.Where(p=>Path.GetDirectoryName(p.SourcePath)==Path.GetDirectoryName(item.SourcePath)).ToList();
+                if (siblings.Count==1) parents=siblings;
+                else if (local.Count>0) parents=local;
+                else if (item.Kind==ProfileKind.Filament)
                     parents=parents.Where(p=>p.Vendor.Equals("OrcaFilamentLibrary",StringComparison.OrdinalIgnoreCase)).ToList();
-                if (parents.Count==1) result=Flatten(parents[0]);
-                else issues.Add(new(parents.Count==0 ? "Chýba zdedený profil: "+item.Parent : "Nejednoznačný rodič: "+item.Parent,item.SourcePath));
+                if (parents.Count==1)
+                    foreach(var pair in Flatten(parents[0]))result[pair.Key]=pair.Value;
+                else issues.Add(new(parents.Count==0 ? "Chýba zdedený profil: "+name : "Nejednoznačný rodič: "+name,item.SourcePath));
+            }
+            if (!string.IsNullOrWhiteSpace(item.Parent)) Merge(item.Parent);
+            foreach(var include in item.FieldList("include"))
+            {
+                if(remaining<0)break;
+                Merge(include);
             }
             foreach(var pair in item.Fields) result[pair.Key]=pair.Value;seen.Remove(item);return result;
         }
@@ -120,5 +143,18 @@ public sealed class B3DProfileCatalog
         if (preset.Get("compatible_printers_condition").Length>0) return null;
         var list=preset.GetList("compatible_printers");if (list.Count==0) return null;
         return list.Contains(machinePresetName,StringComparer.OrdinalIgnoreCase);
+    }
+
+    // Filtering as the user types should not flatten thousands of presets every keystroke.
+    public bool CanSelect(B3DProfile preset,string machineName)
+    {
+        if(!compatiblePrinters.TryGetValue(preset,out var names))
+        {
+            var resolved=Resolve(preset);
+            names=resolved.Get("compatible_printers_condition").Length>0
+                ? Array.Empty<string>() : resolved.GetList("compatible_printers");
+            compatiblePrinters[preset]=names;
+        }
+        return names.Count==0 || names.Contains(machineName,StringComparer.OrdinalIgnoreCase);
     }
 }

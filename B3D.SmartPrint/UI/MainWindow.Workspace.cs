@@ -1,0 +1,188 @@
+using System.Globalization;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+
+namespace B3D.SmartPrint;
+
+public partial class MainWindow
+{
+    public MainWindow()
+    {
+        InitializeComponent();
+        Width = Math.Min(Width, SystemParameters.WorkArea.Width);
+        Height = Math.Min(Height, SystemParameters.WorkArea.Height);
+        var version = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        BuildLabel.Text = "DEV  " + version?.Split('+')[0];
+        Title = "B3D SmartPrint Studio • " + BuildLabel.Text;
+        InitializeProfileTab();
+        InitializeMeshReduction();
+        AttachModelScenes();
+        DrawModel();
+
+        var hotend = new[] { NpTipRadius, NpBodyRadius, NpBodyStart, NpBodyTop };
+        foreach (var box in new[] { NpLayer, NpWidth, NpWalls, NpBottom, NpTop, NpDensity, NpOffset,
+            NpTransition, NpSlope, NpFilament, NpFeed, NpFlow, NpZSpeed, PrintBedX, PrintBedY, PrintMaxZ,
+            PrintOffsetX, PrintOffsetY, PrintNozzleTemp, PrintBedTemp, PrintRetract, PrintRetractSpeed,
+            PrintClearance, PrintFan }.Concat(hotend))
+        {
+            box.TextChanged += (_, _) =>
+            {
+                if (hotend.Contains(box)) NpMeasured.IsChecked = false;
+                PrintConfirmed.IsChecked = false;
+                if (box == PrintBedX || box == PrintBedY || box == PrintMaxZ) ApplyPlate();
+                SettingsChanged();
+            };
+        }
+        foreach (var box in new[] { NpSolidPrint, NpMeasured, PrintConfirmed, BambuSameModel })
+        {
+            box.Checked += (_, _) => SettingsChanged();
+            box.Unchecked += (_, _) => SettingsChanged();
+        }
+        NpPrinter.SelectionChanged += NonplanarPrinterChanged;
+        NpObjective.SelectionChanged += (_, _) => SettingsChanged();
+        ShowPrepare(this, new RoutedEventArgs());
+        RefreshWorkspace();
+        var args = Environment.GetCommandLineArgs();
+        if (args.Length == 2 && IsModel(args[1])) Loaded += async (_, _) => await ImportFiles(new[] { args[1] });
+#if WORKSPACE_TEST
+        if (args.Length == 4 && args[1] == "--workspace-smoke") Loaded += async (_, _) => await WorkspaceSmoke(args[2], args[3]);
+#endif
+    }
+
+    void OnShortcut(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.O && Keyboard.Modifiers == ModifierKeys.Control) OpenStl(sender, e);
+        else if (!ModelTab.IsSelected) return;
+        else if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control && WorkspaceSlice.IsEnabled) RunNonplanar(sender, e);
+        else if (e.Key == Key.Escape && npCancellation != null) CancelNonplanar(sender, e);
+        else if (Keyboard.FocusedElement is TextBox) return;
+        else if (e.Key == Key.Delete) RemoveModel(sender, e);
+        else if (e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control) UndoEdit(sender, e);
+        else if (e.Key == Key.Y && Keyboard.Modifiers == ModifierKeys.Control) RedoEdit(sender, e);
+        else return;
+        e.Handled = true;
+    }
+
+    static bool BedValue(TextBox box, double minimum, out double value) =>
+        double.TryParse(box.Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out value)
+            && value >= minimum && value <= 2000;
+
+    void ApplyPlate()
+    {
+        if (!BedValue(PrintBedX, 20, out var x) || !BedValue(PrintBedY, 20, out var y)) return;
+        if (x == bedWidth && y == bedDepth) return;
+        bedWidth = x;
+        bedDepth = y;
+        PlateStatus.Text = $"{x:0.##} × {y:0.##} mm";
+        AttachModelScenes();
+        DrawModel();
+    }
+
+    void RefreshWorkspace()
+    {
+        bool ready = activeModel != null && !loading;
+        bool free = npCancellation == null && nativePreviewCancellation == null && meshReductionCancellation == null;
+        bool validBed = BedValue(PrintMaxZ, 10, out var height) && BedValue(PrintBedX, 20, out _) && BedValue(PrintBedY, 20, out _);
+        WorkspaceSlice.IsEnabled = ready && free && validBed;
+        NativePreviewButton.IsEnabled = ready && free;
+        ModelActions.IsEnabled = ready;
+        OpenStlButton.IsEnabled = !loading;
+        UndoButton.IsEnabled = !loading && undo.Count > 0;
+        RedoButton.IsEnabled = !loading && redo.Count > 0;
+        SparseOptions.Visibility = NpSolidPrint.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
+        CurveOptions.Visibility = NpObjective.SelectedIndex == 0 ? Visibility.Collapsed : Visibility.Visible;
+        BedWarning.Text = !validBed ? "Rozmery X a Y musia byť 20 až 2 000 mm, Z 10 až 2 000 mm." :
+            !ready ? "" : Math.Abs(previewMin.Z) > 0.001 ? "Použi tlačidlo Na podložku, aby bol spodok na Z = 0." :
+            previewMin.X < 0 || previewMin.Y < 0 || previewMax.X > bedWidth || previewMax.Y > bedDepth || previewMax.Z > height
+                ? "Model presahuje pracovný priestor. Vycentruj ho alebo zmenši." : "";
+        BedWarning.Visibility = BedWarning.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    void SetQuality(object sender, RoutedEventArgs e) => NpLayer.Text = ((string)((Button)sender).Tag).Replace('.', ',');
+
+    void ShowExportSettings(object sender, RoutedEventArgs e)
+    {
+        ExportSettings.IsExpanded = true;
+        ExportSettings.UpdateLayout();
+        ExportSettings.BringIntoView();
+    }
+
+    void SettingsChanged()
+    {
+        npCancellation?.Cancel();
+        nativePreviewCancellation?.Cancel();
+        if (latestPrintJob != null)
+        {
+            InvalidatePrintPreview();
+            NonplanarSummary.Text = "Nastavenia sa zmenili. Vypočítaj vrstvy znova.";
+        }
+        RefreshWorkspace();
+    }
+
+    void InvalidatePrintPreview()
+    {
+        if (PrintPreviewHost.Content is B3DPrintPreview old) old.Pause();
+        PrintPreviewHost.Content = null;
+        latestNonplanar = null;
+        latestPrintJob = null;
+        NonplanarReportButton.IsEnabled = false;
+        PreviewModeButton.IsEnabled = false;
+        NonplanarIssues.Clear();
+        Checks.IsExpanded = false;
+        NonplanarStage.Text = "Pripravené";
+        ShowPrepare(this, new RoutedEventArgs());
+    }
+
+    void ShowPrepare(object sender, RoutedEventArgs e)
+    {
+        if (PrintPreviewHost.Content is B3DPrintPreview preview) preview.Pause();
+        PrintPreviewHost.Visibility = Visibility.Collapsed;
+        PrepareHost.Visibility = ToolPanel.Visibility = Visibility.Visible;
+        ToolsColumn.Width = new GridLength(258);
+        PrepareModeButton.Background = Brushes.Teal;
+        PreviewModeButton.ClearValue(BackgroundProperty);
+        MouseHelp.Text = "Ľavé tlačidlo otáča pohľad, pravé presúva model. Koliesko približuje.";
+    }
+
+    void ShowPrintPreview(object sender, RoutedEventArgs e)
+    {
+        if (PrintPreviewHost.Content is null) return;
+        PrepareHost.Visibility = ToolPanel.Visibility = Visibility.Collapsed;
+        ToolsColumn.Width = new GridLength(0);
+        PrintPreviewHost.Visibility = Visibility.Visible;
+        PreviewModeButton.Background = Brushes.Teal;
+        PrepareModeButton.ClearValue(BackgroundProperty);
+        MouseHelp.Text = "Zvislým posuvníkom vyber vrstvu. Vodorovným prejdi jednotlivé pohyby.";
+    }
+
+    void RemoveModel(object sender, RoutedEventArgs e)
+    {
+        if (loading) return;
+        npCancellation?.Cancel();
+        nativePreviewCancellation?.Cancel();
+        modelPreviewCancellation?.Cancel();
+        meshReductionCancellation?.Cancel();
+        activeModel = importedModel = null;
+        cachedMesh = null;
+        undo.Clear();
+        redo.Clear();
+        ClearComparison();
+        MeshInputChanged();
+        InvalidatePrintPreview();
+        BambuSameModel.IsChecked = false;
+        UseActiveMesh.IsChecked = false;
+        ModelName.Text = "Žiadny model";
+        ModelInfo.Text = MeshStatus.Text = "";
+        NonplanarSummary.Text = "Pridaj model.";
+        ModelViewLabel.Text = "Podložka 01";
+        ModelHint.Visibility = Visibility.Visible;
+        ResetFields();
+        AttachModelScenes();
+        FitModel(sender, e);
+        RefreshWorkspace();
+        Status.Text = "Podložka je prázdna.";
+    }
+}

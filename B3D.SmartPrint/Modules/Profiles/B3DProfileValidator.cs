@@ -30,10 +30,28 @@ public static class B3DProfileValidator
         if(layer>nozzle)Add(ProfileSeverity.Error,"LAYER_GT_NOZZLE","Výška vrstvy je väčšia ako priemer trysky.");
         if(layer>maxHeight)Add(ProfileSeverity.Error,"LAYER_GT_MACHINE_MAX","Výška vrstvy presahuje limit profilu stroja.");
         if(layer<minHeight)Add(ProfileSeverity.Error,"LAYER_LT_MACHINE_MIN","Výška vrstvy je pod minimom profilu stroja.");
-        var machineMaxNozzle=FirstNumber(machine,"max_nozzle_temperature");var materialNozzle=FirstNumber(filament,"nozzle_temperature", "nozzle_temperature_initial_layer");
-        if(machineMaxNozzle.HasValue && materialNozzle>machineMaxNozzle)Add(ProfileSeverity.Error,"NOZZLE_TEMPERATURE_LIMIT","Požadovaná teplota presahuje limit stroja.");
-        var machineMaxBed=FirstNumber(machine,"max_bed_temperature");var materialBed=FirstNumber(filament,"hot_plate_temp", "bed_temperature", "hot_plate_temp_initial_layer");
-        if(machineMaxBed.HasValue && materialBed>machineMaxBed)Add(ProfileSeverity.Error,"BED_TEMPERATURE_LIMIT","Požadovaná teplota podložky presahuje limit stroja.");
+        void CheckTemperatures(string limitKey,string code,string device,params string[] fields)
+        {
+            var limit=FirstNumber(machine,limitKey);
+            if(limit is null || limit<=0)
+                Add(ProfileSeverity.Warning,code+"_UNKNOWN","V profile stroja chýba teplotný limit pre "+device+".");
+            foreach(var key in fields)
+            {
+                if(!filament.Fields.TryGetValue(key,out var field))continue;
+                var values=field.ValueKind==System.Text.Json.JsonValueKind.Array
+                    ? B3DProfile.Strings(field) : new[]{B3DProfile.Scalar(field)};
+                foreach(var value in values)
+                {
+                    if(!double.TryParse(value,NumberStyles.Float,CultureInfo.InvariantCulture,out var number) || !double.IsFinite(number) || number<0)
+                        Add(ProfileSeverity.Error,code+"_INVALID","Neplatná teplota v položke "+key+".");
+                    else if(limit>0 && number>limit)
+                        Add(ProfileSeverity.Error,code,$"{key} ({number} °C) presahuje limit stroja pre {device} ({limit} °C).");
+                }
+            }
+        }
+        CheckTemperatures("max_nozzle_temperature","NOZZLE_TEMPERATURE_LIMIT","trysku","nozzle_temperature","nozzle_temperature_initial_layer");
+        CheckTemperatures("max_bed_temperature","BED_TEMPERATURE_LIMIT","podložku","hot_plate_temp","bed_temperature",
+            "hot_plate_temp_initial_layer","bed_temperature_initial_layer","first_layer_bed_temperature");
         var filamentType=filament.Get("filament_type");var family=B3DMaterialLibrary.Identify(filamentType.Length>0?filamentType:filament.Profile.Name);
         if(family?.MayBeAbrasive==true)
         {
