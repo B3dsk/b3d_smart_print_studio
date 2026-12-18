@@ -25,7 +25,7 @@ public partial class MainWindow
     {
         nativeWindowClosed=true;
         comparison?.Cancel();
-        orcaCancel?.Cancel();
+
         modelPreviewCancellation?.Cancel();
         meshReductionCancellation?.Cancel();
         npCancellation?.Cancel();

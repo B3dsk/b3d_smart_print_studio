@@ -140,6 +140,19 @@ public partial class MainWindow
                 if(finished||nativeWindowClosed||cts.IsCancellationRequested)return;
                 NonplanarStage.Text=message;Status.Text="B3D Slicer: "+message;
             });
+            if (sender == CompareLayers)
+            {
+                var options = await Task.Run(() => ComparePlans(source, settings, printProfile, cts.Token), cts.Token);
+                cts.Token.ThrowIfCancellationRequested();
+                finished = true;
+                NonplanarStage.Text = Status.Text = "Porovnanie dokončené.";
+                if (!nativeWindowClosed)
+                {
+                    npCancellation = null;
+                    ChoosePlan(options);
+                }
+                return;
+            }
             var calculation=await Task.Run(()=>
             {
                 var paths=B3DNonplanarPlanner.Plan(source,settings,cts.Token,progress);

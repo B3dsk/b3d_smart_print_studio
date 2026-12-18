@@ -34,7 +34,7 @@ public partial class MainWindow : Window {
    MeshStatus.Text="Kontrolujem geometriu…";
    ModelHint.Visibility=Visibility.Collapsed;
    ModelTab.IsSelected = true;
-   UseActiveMesh.IsChecked=true;
+
    modelPreviewCancellation?.Cancel();
    using var cancellation=new System.Threading.CancellationTokenSource();modelPreviewCancellation=cancellation;
    nativePreviewCancellation?.Cancel();npCancellation?.Cancel();InvalidatePrintPreview();
@@ -203,64 +203,5 @@ public partial class MainWindow : Window {
      foreach(var body in bodies)StlEngine.SaveBinary(body,System.IO.Path.Combine(output,body.Name));
      Status.Text=$"Split Bodies: {bodies.Count} tiel exportovaných: {output}";
    }catch(Exception ex){MessageBox.Show(ex.Message,"Split Bodies",MessageBoxButton.OK,MessageBoxImage.Warning);}
- }
- string? exportedPlate, resultExecutable;
- void OpenSlicedPlate(object sender, RoutedEventArgs e)
- {
-    if (exportedPlate is null || resultExecutable is null) return;
-    try {
-        var start = new System.Diagnostics.ProcessStartInfo(resultExecutable) { UseShellExecute = false };
-        start.ArgumentList.Add(exportedPlate);
-        System.Diagnostics.Process.Start(start);
-    } catch (Exception ex) { MessageBox.Show(ex.Message, "Náhľad exportu"); }
- }
- System.Threading.CancellationTokenSource? orcaCancel;
- string? orcaLastGcode;
- void PickOrcaExe(object s,RoutedEventArgs e)=>PickOrcaFile(OrcaExe,"OrcaSlicer executable|*.exe");
- void PickSliceModel(object s,RoutedEventArgs e){
-    var d=new OpenFileDialog{Filter="Model|*.stl;*.3mf"};
-    if(d.ShowDialog()==true){OrcaModel.Text=d.FileName;UseActiveMesh.IsChecked=false;}
- }
- void PickOrcaMachine(object s,RoutedEventArgs e)=>PickOrcaFile(OrcaMachine,"JSON profile|*.json");
- void PickOrcaProcess(object s,RoutedEventArgs e)=>PickOrcaFile(OrcaProcess,"JSON profile|*.json");
- void PickOrcaFilament(object s,RoutedEventArgs e)=>PickOrcaFile(OrcaFilament,"JSON profile|*.json");
- void PickOrcaFile(TextBox target,string filter){var d=new OpenFileDialog{Filter=filter};if(d.ShowDialog()==true)target.Text=d.FileName;}
- void PickOrcaOutput(object s,RoutedEventArgs e){var d=new OpenFolderDialog{Title="Výstup G-code"};if(d.ShowDialog()==true)OrcaOutput.Text=d.FolderName;}
- void StopOrcaSlice(object s,RoutedEventArgs e)=>orcaCancel?.Cancel();
- async void RunOrcaSlice(object s,RoutedEventArgs e){
-  var request=new OrcaSliceRequest(OrcaExe.Text,OrcaModel.Text,OrcaMachine.Text,OrcaProcess.Text,OrcaFilament.Text,OrcaOutput.Text);
-  if(orcaCancel != null)return;
-  var mesh=UseActiveMesh.IsChecked==true ? activeModel : null;
-  if(UseActiveMesh.IsChecked==true && mesh==null){MessageBox.Show("Najprv načítaj STL do Model Studia.");return;}
-  string? staging=null;
-  exportedPlate=null;OpenPlate.IsEnabled=false;
-  orcaLastGcode=null;OrcaOpenResult.IsEnabled=false;OrcaSliceLog.Clear();OrcaSliceButton.IsEnabled=false;OrcaStopButton.IsEnabled=true;orcaCancel=new System.Threading.CancellationTokenSource();
-  OrcaSliceStatus.Text="OrcaSlicer počíta vrstvy…";
-  try{
-    if(mesh!=null)
-    {
-        staging=Directory.CreateTempSubdirectory("B3D-mesh-").FullName;
-        request=request with {Model=Path.Combine(staging,"model.stl")};
-        await Task.Run(()=>StlEngine.SaveBinary(mesh,request.Model));
-    }
-    var result=await OrcaCliBridge.RunAsync(request,line=>Dispatcher.BeginInvoke(new Action(()=>{OrcaSliceLog.AppendText(line+Environment.NewLine);OrcaSliceLog.ScrollToEnd();})),orcaCancel.Token);
-    orcaCancel.Token.ThrowIfCancellationRequested();
-    if(result.ExitCode != 0 || (result.GcodeFiles.Count==0 && result.ThreeMfFiles.Count==0))
-        throw new InvalidDataException($"OrcaSlicer neposkytol platný výstup (kód {result.ExitCode}). Skontroluj profily a záznam.");
-    exportedPlate=result.ThreeMfFiles.FirstOrDefault();
-    resultExecutable=request.Executable;
-    OpenPlate.IsEnabled=exportedPlate!=null;
-    OrcaSliceLog.AppendText(string.Join(Environment.NewLine,result.ThreeMfFiles.Concat(result.GcodeFiles)));
-    orcaLastGcode=result.GcodeFiles.FirstOrDefault();OrcaOpenResult.IsEnabled=orcaLastGcode!=null;
-    OrcaSliceStatus.Text=$"Exit code: {result.ExitCode} • G-code súbory: {result.GcodeFiles.Count} • .gcode.3mf: {result.ThreeMfFiles.Count}";
-  }catch(OperationCanceledException){OrcaSliceStatus.Text="Rezanie zastavené používateľom.";}
-   catch(Exception ex){OrcaSliceStatus.Text="Rezanie zlyhalo: "+ex.Message;}
-   finally{if(staging!=null){try{Directory.Delete(staging,true);}catch(Exception ex) when (ex is IOException or UnauthorizedAccessException) {Status.Text=ex.Message;}}orcaCancel?.Dispose();orcaCancel=null;OrcaSliceButton.IsEnabled=true;OrcaStopButton.IsEnabled=false;}
- }
- async void LoadOrcaGcode(object sender, RoutedEventArgs e)
- {
-    if(orcaLastGcode is null) return;
-    GcodeTab.IsSelected = true;
-    await Viewer.LoadFileAsync(orcaLastGcode);
  }
 }

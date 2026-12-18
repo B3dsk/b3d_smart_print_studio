@@ -106,6 +106,7 @@
      <Run FontWeight="Bold">B3D</Run> SmartPrint Studio
     </TextBlock>
     <TextBlock x:Name="BuildLabel" DockPanel.Dock="Left" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+    <Button DockPanel.Dock="Right" Content="Aktualizácie" Click="UpdateStudio" Margin="12,0,0,0"/>
     <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#F6C486" Text="Vývojová verzia  •  Bez overenia na fyzickej tlačiarni"/>
    </DockPanel>
   </Border>
@@ -272,6 +273,7 @@
           <Button Content="Bežná" Tag="0.2" Click="SetQuality" ToolTip="Vrstva 0,20 mm"/>
           <Button Content="Rýchla" Tag="0.28" Click="SetQuality" ToolTip="Vrstva 0,28 mm"/>
          </UniformGrid>
+         <Button x:Name="CompareLayers" Content="Porovnať čas a spotrebu" Background="#11685E" Click="RunNonplanar"/>
          <TextBlock Text="Výška vrstvy / šírka stopy (mm)" Style="{StaticResource Caption}"/>
          <UniformGrid Columns="2"><TextBox x:Name="NpLayer" AutomationProperties.Name="Výška vrstvy" Text="0,2"/><TextBox x:Name="NpWidth" AutomationProperties.Name="Šírka stopy" Text="0,42"/></UniformGrid>
          <TextBlock Text="Steny / spodné / vrchné vrstvy" Style="{StaticResource Caption}"/>
@@ -336,27 +338,6 @@
     </Grid>
    </TabItem>
    <TabItem x:Name="GcodeTab" Header="Kontrola G-code"><local:GcodeViewer x:Name="Viewer"/></TabItem>
-   <TabItem x:Name="OrcaTab" Header="OrcaSlicer"><Grid Margin="14"><Grid.ColumnDefinitions><ColumnDefinition Width="395"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
-     <GroupBox Header="Externé rezanie"><StackPanel><TextBlock Text="Používa samostatne nainštalovaný OrcaSlicer. B3D neobsahuje jeho binárky ani zdrojový kód." TextWrapping="Wrap"/>
-     <Button Content="Vybrať tlačiareň, trysku, proces a filament…" Click="SelectProfiles"/>
-     <TextBlock Text="OrcaSlicer EXE"/><DockPanel><Button DockPanel.Dock="Right" Content="Vybrať" Click="PickOrcaExe"/><TextBox x:Name="OrcaExe" IsReadOnly="True"/></DockPanel>
-     <CheckBox x:Name="UseActiveMesh" Content="Použiť model z pracovnej plochy" Foreground="{DynamicResource TextFg}"/><TextBlock Text="Samostatný súbor STL alebo 3MF"/><DockPanel><Button DockPanel.Dock="Right" Content="Vybrať" Click="PickSliceModel"/><TextBox x:Name="OrcaModel" IsReadOnly="True"/></DockPanel>
-     <TextBlock Text="Strojový profil (JSON)"/><DockPanel><Button DockPanel.Dock="Right" Content="Vybrať" Click="PickOrcaMachine"/><TextBox x:Name="OrcaMachine" IsReadOnly="True"/></DockPanel>
-     <TextBlock Text="Procesný profil (JSON)"/><DockPanel><Button DockPanel.Dock="Right" Content="Vybrať" Click="PickOrcaProcess"/><TextBox x:Name="OrcaProcess" IsReadOnly="True"/></DockPanel>
-     <TextBlock Text="Profil filamentu (JSON)"/><DockPanel><Button DockPanel.Dock="Right" Content="Vybrať" Click="PickOrcaFilament"/><TextBox x:Name="OrcaFilament" IsReadOnly="True"/></DockPanel>
-     <TextBlock Text="Výstupný priečinok"/><DockPanel><Button DockPanel.Dock="Right" Content="Vybrať" Click="PickOrcaOutput"/><TextBox x:Name="OrcaOutput" IsReadOnly="True"/></DockPanel>
-     <Button x:Name="OrcaSliceButton" Content="Slicovať pomocou OrcaSlicer" Click="RunOrcaSlice" Background="#276A54"/>
-     <Button x:Name="OrcaStopButton" Content="Zastaviť výpočet" Click="StopOrcaSlice" IsEnabled="False" Background="#814B4B"/>
-     <TextBlock Text="Pred tlačou kontroluj profily, náhľad vrstiev a príkazy. Výstup nie je automaticky certifikovaný." TextWrapping="Wrap"/>
-     </StackPanel></GroupBox>
-    </StackPanel></ScrollViewer>
-    <Grid Grid.Column="1" Margin="12,0,0,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <TextBlock x:Name="OrcaSliceStatus" Text="Zvoľ EXE, model a tri navzájom kompatibilné profily." TextWrapping="Wrap" FontWeight="SemiBold"/>
-     <TextBox x:Name="OrcaSliceLog" Grid.Row="1" IsReadOnly="True" TextWrapping="NoWrap" FontFamily="Consolas" FontSize="12" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
-     <StackPanel Grid.Row="2"><Button x:Name="OpenPlate" Content="Prehrať export po vrstvách v OrcaSliceri" Click="OpenSlicedPlate" IsEnabled="False"/><Button x:Name="OrcaOpenResult" Content="Načítať výsledný G-code do B3D Viewer" Click="LoadOrcaGcode" IsEnabled="False"/><TextBlock Text="Podpora G-code závisí od typu firmvéru a výslednej konfigurácie." TextWrapping="Wrap"/></StackPanel>
-    </Grid>
-   </Grid></TabItem>
    <TabItem x:Name="ProfilesTab" Header="Profily tlače">
     <Grid Margin="12">
      <Grid.ColumnDefinitions><ColumnDefinition Width="380"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -380,7 +361,6 @@
         <ComboBox x:Name="ProfileProcesses" DisplayMemberPath="Name" SelectionChanged="OnProfilePresetChanged"/>
         <Button Content="Preveriť kombináciu profilov" Click="ValidateSelectedProfiles" Background="#276A54"/>
         <Button Content="Použiť proces v B3D" Click="SendProfilesToNativePreview"/>
-        <Button Content="Priradiť zdrojové JSON profily Orca" Click="UseSelectedProfilesForOrca"/>
         <TextBlock Text="Priradenie funguje len so zdrojovými JSON profilmi. Kompatibilitu výsledného G-kódu musíš stále overiť." TextWrapping="Wrap"/>
        </StackPanel></GroupBox>
       </StackPanel>

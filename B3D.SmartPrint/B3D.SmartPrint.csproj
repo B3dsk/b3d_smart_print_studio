@@ -12,6 +12,8 @@
     <Description>Vývojová verzia FDM slicera. Bez overenia na fyzickej tlačiarni.</Description>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="Modules/Slicing/OrcaCliBridge.cs" />
+    <EmbeddedResource Include="../START_B3D.bat" LogicalName="B3D.Updater" />
     <EmbeddedResource Include="..\Examples\*.stl" LogicalName="Examples.%(Filename)%(Extension)" />
     <Content Include="Resources\Languages\*.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Resources\Profiles\*.json" CopyToOutputDirectory="PreserveNewest" />

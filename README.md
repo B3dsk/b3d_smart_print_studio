@@ -27,13 +27,19 @@ Spúšťač kontroluje SHA-256 podľa vydania `dev` na GitHube. Nové EXE sťahu
 | Ctrl + Z / Ctrl + Y | Vrátiť alebo zopakovať úpravu modelu |
 | Delete | Vyprázdniť podložku |
 
+## Porovnanie a aktualizácie
+
+**Porovnať čas a spotrebu** vypočíta dráhy pre 0,12, 0,20 a 0,28 mm. Vyber riadok a stlač **Rozrezať na vrstvy**. Najkratší čas hodnotí len pohyby. Pri výbere skontroluj aj varovania a požadovaný detail.
+
+**Aktualizácie** v hornej lište skontrolujú nové vydanie. Pred potvrdením reštartu ulož model. Aplikácia používa zabudovaný spúšťač s kontrolou SHA-256 a aktualizuje kópiu v miestnom priečinku B3D.
+
 ## Export a kontrola
 
 - **Nastavenia exportu** otvoria časť **Hotend a export G-code**. Predvolené údaje sú príklad. Zadaj parametre svojho stroja, materiálu a skutočné rozmery hotendu. Potvrď iba overené hodnoty a zopakuj výpočet. Pod **Výsledky kontrol** nájdeš dôvody prípadného zamietnutia.
 - Natívne **Exportovať G-code…** je experimentálne. Vyžaduje plnú výplň a úspešné kontroly. Riedka výplň je dostupná na náhľad. Program vyhodnocuje riziko previsov, podpery sám negeneruje.
 - Bambu P1S a H2S vyžadujú zodpovedajúcu referenčnú podložku z Bambu Studio. Pred použitím skontroluj aj štartovací a koncový kód referencie. Náhľad B3D ich nezobrazuje.
 - Na karte **Kontrola G-code** môžeš preskúmať aj externý súbor. Zobrazenie dráh nenahrádza kontrolu kompatibility firmvéru ani fyzickú skúšku.
-- Karta **OrcaSlicer** umožňuje rezanie pomocou samostatne nainštalovaného programu a jeho profilov. Karta **Profily tlače** podporuje import a kontrolu profilov. Pri použití procesu v B3D skontroluj osobitne stroj, teploty a materiál.
+- Všetky vrstvy a dráhy počíta vlastné jadro B3D. Karta **Profily tlače** podporuje import a kontrolu profilov. Pri použití procesu v B3D skontroluj osobitne stroj, teploty a materiál.
 
 Podrobnosti o podporovaných vstupoch, limitoch a testovaní sú v [stave projektu](STAV_PROJEKTU.md).
 

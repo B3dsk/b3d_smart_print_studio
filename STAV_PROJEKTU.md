@@ -13,7 +13,7 @@ Vývojová verzia pre Windows x64. Je určená na skúšanie prípravy modelov, 
 | Podpery | Analýza orientácie, dutín a plôch bez opory. Natívne generovanie podpier a overená tlač mostov zatiaľ chýbajú. |
 | Natívny výstup | Obmedzený experimentálny G-code s relatívnou extrúziou pre Marlin XYZ, prípadne s referenčnou podložkou pre podporované stroje Bambu. Export riedkej výplne je zablokovaný. Úspešná kontrola nezaručuje bezpečnosť štartovacích príkazov, presnosť mechaniky ani kvalitu výtlačku. |
 | Kontrola externého G-code | Prehliadač lineárnych pohybov G0/G1. Pri oblúkoch a nepodporovaných príkazoch môže byť náhľad neúplný. Úprava kódu ani riadenie tlačiarne nie sú súčasťou prehliadača. |
-| Externé nástroje | OrcaSlicer sa inštaluje osobitne. Výsledok závisí od jeho verzie a používateľových profilov. Import profilu nezaručuje kompatibilitu so strojom. |
+| Externé nástroje | B3D reže samostatne. Z iných slicerov možno importovať profily. Import profilu nezaručuje kompatibilitu so strojom. |
 
 ## Čo overuje automatizácia
 

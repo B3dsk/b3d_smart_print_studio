@@ -31,22 +31,7 @@ public partial class MainWindow
     void InitializeProfileTab()
     {
         ProfileFieldsGrid.ItemsSource=profileRows;
-        OrcaExe.Text=B3DProfileSourceLocator.FindOrcaExecutable()??"";
-        if(OrcaExe.Text.Length==0)
-            OrcaSliceStatus.Text="Vyber orca-slicer.exe. Na rezanie v karte Pracovná plocha ho nepotrebuješ.";
-        OrcaExe.TextChanged+=(_,_)=>{
-            OrcaSliceStatus.Text="Vyber tlačové profily a priečinok pre výsledok.";
-            LoadInstalledProfiles();
-        };
-        Loaded+=(_,_)=>LoadInstalledProfiles();
         RefreshMachineProfiles();
-    }
-
-    void LoadInstalledProfiles()
-    {
-        var source=B3DProfileSourceLocator.DetectLocalSources(OrcaExe.Text,includeUserPresets:false).FirstOrDefault();
-        if(source is not null) ImportProfiles(new[]{source.Folder});
-        else ProfileImportStatus.Text="Vyber priečinok s profilmi alebo vyhľadaj lokálne používateľské profily.";
     }
 
     async void ImportProfiles(string[] folders,string? ini=null)
@@ -80,7 +65,7 @@ public partial class MainWindow
 
     void DiscoverLocalProfiles(object sender,RoutedEventArgs e)
     {
-        var sources=B3DProfileSourceLocator.DetectLocalSources(OrcaExe.Text);
+        var sources=B3DProfileSourceLocator.DetectLocalSources(null);
         if(sources.Count==0)MessageBox.Show("Nenašiel som žiadne lokálne Orca/Bambu profily. Vyber ich priečinok ručne.","B3D Profile Manager");
         else ImportProfiles(sources.Select(s=>s.Folder).ToArray());
     }
@@ -200,7 +185,7 @@ public partial class MainWindow
                 if(changes.ContainsKey(key)) throw new InvalidOperationException("Identifikátor zdrojového profilu nemožno prepísať: "+key);
             var path=B3DProfileOverrides.Save(shownProfile,changes);
             Status.Text=$"B3D úpravy uložené: {changes.Count} položiek. "+path;
-            MessageBox.Show($"Uložené {changes.Count} upravených parametrov.\n{path}\n\nZdrojový profil nebol zmenený. Zmeny zatiaľ NIE sú automaticky používané Orca CLI.","B3D profil");
+            MessageBox.Show($"Uložené {changes.Count} upravených parametrov.\n{path}\n\nZdrojový profil nebol zmenený. Úpravy sa do výpočtu neprenesú automaticky.","B3D profil");
         }catch(Exception ex){MessageBox.Show(ex.Message,"B3D Profile Manager",MessageBoxButton.OK,MessageBoxImage.Warning);}
     }
     void SendProfilesToNativePreview(object sender,RoutedEventArgs e)
@@ -257,18 +242,5 @@ public partial class MainWindow
         var check=B3DProfileValidator.Evaluate(profileCatalog.Resolve(m),profileCatalog.Resolve(f),profileCatalog.Resolve(p));
         ProfileWarnings.Text=string.Join(Environment.NewLine,check.Findings.Select(x=>$"[{x.Severity}] {x.Code}: {x.Message}"));
         Status.Text=check.HasErrors?"Profilová kombinácia obsahuje chyby.":"Základné kontroly dokončené; výrobné overenie stále potrebné.";
-    }
-    void UseSelectedProfilesForOrca(object sender,RoutedEventArgs e)
-    {
-        var m=ProfileMachines.SelectedItem as B3DProfile;var f=ProfileFilaments.SelectedItem as B3DProfile;
-        var p=ProfileProcesses.SelectedItem as B3DProfile;
-        if(m is null||f is null||p is null){MessageBox.Show("Vyber tri profily.");return;}
-        if(new[]{m,f,p}.Any(x=>!x.SourcePath.EndsWith(".json",StringComparison.OrdinalIgnoreCase)))
-        {MessageBox.Show("Do Orca CLI možno priradiť iba pôvodné Orca JSON profily. Prusa INI nemožno bezpečne použiť bez konverzie.");return;}
-        var check=B3DProfileValidator.Evaluate(profileCatalog.Resolve(m),profileCatalog.Resolve(f),profileCatalog.Resolve(p));
-        if(check.HasErrors){ValidateSelectedProfiles(sender,e);MessageBox.Show("Nekompatibilné profily. Priradenie zastavené.");return;}
-        OrcaMachine.Text=m.SourcePath;OrcaFilament.Text=f.SourcePath;OrcaProcess.Text=p.SourcePath;
-        OrcaTab.IsSelected=true;
-        Status.Text="Zdrojové Orca profily priradené. Skontroluj dedenie, nastavenia a model pred slicingom.";
     }
 }

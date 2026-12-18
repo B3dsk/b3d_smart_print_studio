@@ -86,7 +86,7 @@ public partial class MainWindow
         bool ready = activeModel != null && !loading;
         bool free = npCancellation == null && nativePreviewCancellation == null && meshReductionCancellation == null;
         bool validBed = BedValue(PrintMaxZ, 10, out var height) && BedValue(PrintBedX, 20, out _) && BedValue(PrintBedY, 20, out _);
-        WorkspaceSlice.IsEnabled = ready && free && validBed;
+        CompareLayers.IsEnabled = WorkspaceSlice.IsEnabled = ready && free && validBed;
         NativePreviewButton.IsEnabled = ready && free;
         ModelActions.IsEnabled = ready;
         OpenStlButton.IsEnabled = !loading;
@@ -174,7 +174,7 @@ public partial class MainWindow
         MeshInputChanged();
         InvalidatePrintPreview();
         BambuSameModel.IsChecked = false;
-        UseActiveMesh.IsChecked = false;
+
         ModelName.Text = "Žiadny model";
         ModelInfo.Text = MeshStatus.Text = "";
         NonplanarSummary.Text = "Pridaj model.";

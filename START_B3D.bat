@@ -11,6 +11,7 @@ if errorlevel 1 (
 exit /b 0
 ###PS###
 $ErrorActionPreference = 'Stop'
+if ($env:B3D_WAIT_PID) { $pidToWait = [int]$env:B3D_WAIT_PID; Remove-Item Env:B3D_WAIT_PID; Wait-Process -Id $pidToWait -Timeout 30 -ErrorAction SilentlyContinue }
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $root = Join-Path $env:LOCALAPPDATA 'B3D SmartPrint Studio'

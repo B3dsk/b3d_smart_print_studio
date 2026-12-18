@@ -72,6 +72,11 @@ public partial class MainWindow
             NpMeasured.IsChecked = PrintConfirmed.IsChecked = true;
             preview = await Slice();
             Check(preview.LayerCount == 100 && latestPrintJob!.ExportAllowed, "Cube export failed. " + NonplanarIssues.Text);
+            var options = ComparePlans(activeModel!, latestNonplanar!.Settings!, latestPrintJob!.Profile, CancellationToken.None);
+            Check(options.Select(o => o.Layers).SequenceEqual(new[] {167,100,72}) &&
+                options.All(o => o.Minutes > 0 && o.Metres > 0), "Comparison did not slice all qualities");
+            using (var updater = typeof(MainWindow).Assembly.GetManifestResourceStream("B3D.Updater"))
+                Check(updater?.Length > 1000, "Missing embedded updater");
             string file = Path.Combine(folder, "test.gcode");
             latestPrintJob!.Export(file);
             var moves = B3DGcodeCodec.Decode(await File.ReadAllTextAsync(file));
@@ -88,7 +93,7 @@ public partial class MainWindow
             Check(Viewer.MoveCount > 0, "Empty G-code viewer");
             await Render("gcode");
             File.Delete(file);
-            File.WriteAllText(receipt, $"PASS: 5 embedded models, STL, mesh, layer navigation, scale, undo, 100 layers, {moves.Count} replayed moves, stale job invalidation, invalid fields, G-code viewer.");
+            File.WriteAllText(receipt, $"PASS: 3 quality plans, embedded updater, 5 embedded models, STL, mesh, layer navigation, scale, undo, 100 layers, {moves.Count} replayed moves, stale job invalidation, invalid fields, G-code viewer.");
             Application.Current.Shutdown(0);
         }
         catch (Exception ex)
